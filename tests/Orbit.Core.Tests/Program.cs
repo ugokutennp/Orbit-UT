@@ -409,7 +409,8 @@ UsbMapTests.Run();
 PcMapTests.Run();
 PoseFeedTests.Run();
 TrackerMeshTests.Run();
-Console.WriteLine("Passed 5 additional suites for geometry, USB, PC analysis, live poses and tracker meshes.");
+OscSenderTests.Run();
+Console.WriteLine("Passed 6 additional suites for geometry, USB, PC analysis, live poses, tracker meshes and OSC.");
 Console.WriteLine($"Passed {tests.Length + deviceChecks + pairingChecks + configChecks + shutdownChecks + slotChecks + setupChecks} tests ({tests.Length} monitoring, {deviceChecks} controls, {pairingChecks} pairing, {configChecks} settings, {shutdownChecks} shutdown, {slotChecks} pairing display, {setupChecks} map setup)");
 
 static void Check(bool condition)

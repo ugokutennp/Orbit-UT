@@ -6,11 +6,14 @@ namespace Orbit;
 /// <summary>One notification icon per WinUI window. Call on the window's UI thread.</summary>
 internal sealed class TrayIcon : IDisposable
 {
-    private const uint Add = 0, Modify = 1, Delete = 2, SetVersion = 4;
+    private const uint Add = 0, Modify = 1, Delete = 2, SetFocus = 3, SetVersion = 4;
     private const uint Message = 1, Icon = 2, Tip = 4, ShowTip = 0x80;
     private const uint DestroyWindow = 0x0082; // WM_NCDESTROY
     private const int LeftUp = 0x202, RightUp = 0x205, ContextMenu = 0x7B;
     private const int Select = 0x400, KeySelect = 0x401;
+    private const uint OpenCommand = 1, ExitCommand = 2, Separator = 0x800;
+    private const uint RightButton = 0x02, RightAlign = 0x08, BottomAlign = 0x20;
+    private const uint NoNotify = 0x80, ReturnCommand = 0x100;
 
     // The native callback must survive GC even during window teardown. Never pass
     // managed object addresses through window messages.
@@ -20,14 +23,18 @@ internal sealed class TrayIcon : IDisposable
     private static readonly uint ExplorerStarted = RegisterWindowMessageW("TaskbarCreated");
 
     private readonly Action _restore;
+    private readonly Action _exit;
     private NotifyIconData _data;
     private bool _attached;
     private bool _visible;
+    private bool _version4;
+    private bool _menuOpen;
     private bool _disposed;
 
-    public TrayIcon(nint hwnd, Action restore)
+    public TrayIcon(nint hwnd, Action show, Action exit)
     {
-        _restore = restore;
+        _restore = show;
+        _exit = exit;
         _data = new NotifyIconData
         {
             Size = (uint)Marshal.SizeOf<NotifyIconData>(),
@@ -67,7 +74,7 @@ internal sealed class TrayIcon : IDisposable
         _data.Tooltip = tooltip.Length > 127 ? tooltip[..127] : tooltip;
         if (_visible && Shell_NotifyIconW(Modify, ref _data)) return true;
         _visible = Shell_NotifyIconW(Add, ref _data);
-        if (_visible) Shell_NotifyIconW(SetVersion, ref _data);
+        _version4 = _visible && Shell_NotifyIconW(SetVersion, ref _data);
         return _visible;
     }
 
@@ -92,6 +99,80 @@ internal sealed class TrayIcon : IDisposable
         _data.IconHandle = 0;
     }
 
+    private void OnNotification(nuint wParam, nint lParam)
+    {
+        if (!_visible || _menuOpen || _disposed) return;
+        uint iconId = _version4 ? (uint)((lParam >> 16) & 0xffff) : (uint)wParam;
+        if (iconId != _data.Id) return;
+        int action = (int)(lParam & 0xffff);
+
+        uint command;
+        if (action is LeftUp or Select or KeySelect)
+            command = OpenCommand;
+        // Version 4 supplies WM_CONTEXTMENU for both mouse and keyboard.
+        // Handling WM_RBUTTONUP as well can reopen a just-dismissed menu.
+        else if (action == ContextMenu || (!_version4 && action == RightUp))
+            command = ShowMenu(wParam);
+        else return;
+
+        // TrackPopupMenuEx runs a nested message loop. The window may have
+        // been restored or destroyed while the menu was on screen.
+        if (!_visible || _disposed || command is not (OpenCommand or ExitCommand)) return;
+        Hide();
+        if (command == OpenCommand) _restore();
+        else _exit();
+    }
+
+    private uint ShowMenu(nuint wParam)
+    {
+        var hwnd = _data.Window;
+        nint menu = CreatePopupMenu();
+        if (menu == 0) return 0;
+        _menuOpen = true;
+        uint command = 0;
+        try
+        {
+            if (!AppendMenuW(menu, 0, OpenCommand, "&Open Orbit UT") ||
+                !AppendMenuW(menu, Separator, 0, null) ||
+                !AppendMenuW(menu, 0, ExitCommand, "&Exit Orbit UT and power off all connected trackers"))
+                return 0;
+
+            // Signed coordinates support displays to the left of or above the primary.
+            int x = unchecked((short)wParam), y = unchecked((short)(wParam >> 16));
+            if (!_version4 || (x == -1 && y == -1))
+            {
+                var id = new IconIdentifier
+                {
+                    Size = (uint)Marshal.SizeOf<IconIdentifier>(), Window = hwnd, Id = _data.Id
+                };
+                if (_version4 && Shell_NotifyIconGetRect(ref id, out var rect) == 0)
+                {
+                    x = (rect.Left + rect.Right) / 2;
+                    y = rect.Top;
+                }
+                else if (GetCursorPos(out var cursor)) { x = cursor.X; y = cursor.Y; }
+                else return 0;
+            }
+
+            uint flags = RightButton | BottomAlign | NoNotify | ReturnCommand;
+            if (GetSystemMetrics(40 /* SM_MENUDROPALIGNMENT */) != 0) flags |= RightAlign;
+            SetForegroundWindow(hwnd);
+            command = TrackPopupMenuEx(menu, flags, x, y, hwnd, 0);
+            return command;
+        }
+        finally
+        {
+            DestroyMenu(menu);
+            if (!_disposed)
+            {
+                // Allow click-away dismissal and return keyboard focus on Escape.
+                PostMessageW(hwnd, 0 /* WM_NULL */, 0, 0);
+                if (command == 0 && _visible) Shell_NotifyIconW(SetFocus, ref _data);
+            }
+            _menuOpen = false;
+        }
+    }
+
     private static nint HandleMessage(nint hwnd, uint message, nuint wParam, nint lParam,
         nuint subclassId, nuint reference)
     {
@@ -107,12 +188,7 @@ internal sealed class TrayIcon : IDisposable
                 }
                 else if (message == ClickMessage)
                 {
-                    int action = (int)(lParam & 0xffff);
-                    if (tray._visible && action is LeftUp or RightUp or ContextMenu or Select or KeySelect)
-                    {
-                        tray._restore();
-                        tray.Hide();
-                    }
+                    tray.OnNotification(wParam, lParam);
                     return 0;
                 }
             }
@@ -124,6 +200,21 @@ internal sealed class TrayIcon : IDisposable
         }
         return DefSubclassProc(hwnd, message, wParam, lParam);
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct IconIdentifier
+    {
+        public uint Size;
+        public nint Window;
+        public uint Id;
+        public Guid GuidItem;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point { public int X, Y; }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NotifyIconData
@@ -159,6 +250,22 @@ internal sealed class TrayIcon : IDisposable
     private static extern bool DestroyIcon(nint icon);
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern nint CreatePopupMenu();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern bool AppendMenuW(nint menu, uint flags, nuint id, string? text);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern uint TrackPopupMenuEx(nint menu, uint flags, int x, int y, nint hwnd, nint parameters);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern bool DestroyMenu(nint menu);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern bool SetForegroundWindow(nint hwnd);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern bool PostMessageW(nint hwnd, uint message, nuint wParam, nint lParam);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern bool GetCursorPos(out Point point);
+    [DllImport("shell32.dll", ExactSpelling = true)]
+    private static extern int Shell_NotifyIconGetRect(ref IconIdentifier identifier, out Rect rect);
     [DllImport("shell32.dll", ExactSpelling = true)]
     private static extern bool Shell_NotifyIconW(uint command, ref NotifyIconData data);
 }

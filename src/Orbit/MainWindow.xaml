@@ -16,6 +16,7 @@
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE772;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="LiveTab" Content="Live" Icon="View"/>
+                <NavigationViewItem x:Name="OscTab" Content="OSC" Icon="Send"/>
                 <NavigationViewItem x:Name="PairingTab" Content="Pairing" Icon="Add"/>
                 <NavigationViewItem x:Name="MapTab" Content="Tracking map">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE707;"/></NavigationViewItem.Icon>
@@ -23,6 +24,7 @@
             </NavigationView.MenuItems>
             <Grid x:Name="Pages" RowDefinitions="*,Auto,Auto" HorizontalAlignment="Stretch" MaxWidth="924">
                 <local:LiveView x:Name="LivePanel" Visibility="Collapsed"/>
+                <local:OscPage x:Name="OscPanel" Visibility="Collapsed"/>
                 <ScrollViewer x:Name="Dashboard" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
                               HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch" VerticalScrollBarVisibility="Auto">
                     <StackPanel Padding="24,20,24,20">
@@ -162,7 +164,7 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
-                        <HyperlinkButton Content="View the VIVE setup guide" NavigateUri="https://www.vive.com/jp/support/ultimate-tracker/category_howto/creating-a-tracking-map.html"/>
+                        <HyperlinkButton Content="View the VIVE setup guide" NavigateUri="https://www.vive.com/us/support/ultimate-tracker/category_howto/creating-a-tracking-map.html"/>
                     </StackPanel>
                 </ScrollViewer>
                 <local:SettingsPage x:Name="SettingsView" Visibility="Collapsed" />

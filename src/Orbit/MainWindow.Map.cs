@@ -17,8 +17,10 @@ public sealed partial class MainWindow
     {
         bool visible = !_closed && !_hidden && AppWindow.IsVisible &&
             AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized };
-        if (visible && LivePanel.Visibility == Visibility.Visible)
-            LivePanel.Start(_demo, () => _last, () => _mapping || _transfer != null);
+        _liveVisible = visible && LivePanel.Visibility == Visibility.Visible;
+        UpdatePoseSource();
+        if (_liveVisible)
+            LivePanel.Start(_demo, () => _last, () => _mapping || _transfer != null, () => _poses?.Sample());
         else LivePanel.Stop();
         bool map = visible && MapPanel.Visibility == Visibility.Visible;
         if (map == _mapActive) return;
@@ -37,7 +39,9 @@ public sealed partial class MainWindow
     private void StopMapActivity()
     {
         _mapActive = false;
+        _liveVisible = false;
         LivePanel.Stop();
+        UpdatePoseSource();
     }
 
     private async void ReadUsb(object sender, RoutedEventArgs e) => await ImportAsync(false);
@@ -75,6 +79,7 @@ public sealed partial class MainWindow
             (file == null && (_demo || _mapping || _pairing != null || (fresh && (_hub || _last?.HubRunning == true))))) return;
         using var source = new CancellationTokenSource();
         _transfer = source;
+        UpdatePoseSource();
         _busy = true;
         SetButtons();
 
@@ -117,6 +122,7 @@ public sealed partial class MainWindow
         {
             _busy = false;
             _transfer = null;
+            UpdatePoseSource();
             if (!_closed)
             {
                 TransferBox.Visibility = Visibility.Collapsed;

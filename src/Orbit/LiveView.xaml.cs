@@ -26,7 +26,7 @@ public sealed partial class LiveView : UserControl
     private readonly Border[] _tags = new Border[5];
     private readonly TranslateTransform[] _moves = new TranslateTransform[5];
     private readonly DispatcherQueueTimer _idle;
-    private TrackerPoseFeed? _feed;
+    private Func<PositionFrame?>? _sample;
     private SceneRenderer? _renderer;
     private CancellationTokenSource? _lifetime;
     private Func<TrackerSnapshot?>? _state;
@@ -68,11 +68,12 @@ public sealed partial class LiveView : UserControl
         Unloaded+=(_,_)=>Stop();
     }
 
-    internal async void Start(bool demo, Func<TrackerSnapshot?> state, Func<bool> paused)
+    internal async void Start(bool demo, Func<TrackerSnapshot?> state, Func<bool> paused, Func<PositionFrame?> sample)
     {
         if (_lifetime!=null) return;
         var life=_lifetime=new CancellationTokenSource();
         _state=state;
+        _sample=sample;
         _paused=paused;
         _demo=demo;
         _force=true;
@@ -109,8 +110,7 @@ public sealed partial class LiveView : UserControl
         _idle.Stop();
         if (_rendering) CompositionTarget.Rendering-=OnRender;
         _rendering=false;
-        _feed?.Dispose();
-        _feed=null;
+        _sample=null;
         _renderer?.Dispose();
         _renderer=null;
         _state=null;
@@ -175,23 +175,14 @@ public sealed partial class LiveView : UserControl
         else
         {
             var state=_state?.Invoke();
-            if (_floor.ObserveServer(state))
-            {
-                _feed?.Dispose();
-                _feed=null;
-                _force=true;
-            }
             bool paused=_paused?.Invoke()==true;
             if (paused || state?.ServerRunning!=true || !state.Trackers.Any(t=>t.Connected))
             {
-                _feed?.Dispose();
-                _feed=null;
                 _reason=paused ? "Tracking setup is in progress." :
                     state?.ServerRunning==true ? "Turn on a paired tracker to see its position." : "Start the tracker server in Trackers.";
             }
-            else
+            else if (_sample?.Invoke() is { } sample)
             {
-                var sample=(_feed??=new TrackerPoseFeed()).Sample();
                 if(_session!=sample.Session) { _session=sample.Session;_manual=false; previous=0;_force=true; }
                 _reason=sample.Poses.Length==0?sample.Note:"Waiting for verified tracking…";
                 foreach(var pose in sample.Poses)
@@ -218,10 +209,20 @@ public sealed partial class LiveView : UserControl
         else if (_distance<=0) Reset();
     }
 
+    internal event Action? FloorChanged;
+    internal float? FloorHeight => _floor.TrackerNumber==0 ? null : _floor.GridHeight(0);
+    internal bool ObserveServer(TrackerSnapshot? snapshot)
+    {
+        if (!_floor.ObserveServer(snapshot)) return false;
+        _force=true;
+        return true;
+    }
+
     internal void ClearFloor()
     {
         _floor.Clear();
         _force=true;
+        FloorChanged?.Invoke();
     }
 
     private void SetFloor(object sender, RoutedEventArgs e) => Tick(captureFloor:true);
@@ -235,7 +236,11 @@ public sealed partial class LiveView : UserControl
             ReadPositions();
             bool live=_visible!=0;
             if (live!=wasLive) SetFloorButton.IsEnabled=live;
-            if (captureFloor && _floor.TryCapture(_positions,_visible)) _force=true;
+            if (captureFloor && _floor.TryCapture(_positions,_visible))
+            {
+                _force=true;
+                FloorChanged?.Invoke();
+            }
             RunFrames(live);
             if (!live && !_force && Empty.Text==_reason) return;
             if (Surface.ActualWidth<2 || Surface.ActualHeight<2) return;

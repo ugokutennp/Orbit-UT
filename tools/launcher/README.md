@@ -1,19 +1,32 @@
 # Orbit Latest
 
-Orbit UT の Windows x64 版を開く小さな起動用アプリです。ネットワークアクセスや常駐処理はありません。
+Orbit Latest opens the newest complete Windows x64 release of Orbit UT on your PC. It works offline and exits after launching the app.
 
-## 使い方
+## Set up the launcher
 
-- OrbitLatest.exe と同じフォルダーに、展開済みの配布フォルダーを置きます。フォルダー名は `Orbit-UT-0.5.0-win-x64` のような形式です。
-- 追加の配布先を参照する場合は、OrbitLatest.exe の隣の `Releases.txt` に、ローカル固定ドライブ上にある配布先の絶対パスを1行で記載します。自分で管理する信頼できるフォルダーを指定してください。
-- 数値でバージョンを比較し、最も新しい有効なフォルダーを開きます。同じバージョンなら起動用アプリの隣にあるものを優先します。ファイルのバージョン、主要ファイル、同名 ZIP がある場合はその内容一覧と展開済みファイルのサイズも確認します。これらは展開途中の検出用で、発行元や署名の検証は行いません。
-- ZIP ファイル単体からの自動展開は行いません。更新するときは新しい版を別フォルダーに展開します。Orbit UT の起動中は強制的に切り替えません。
-- 通常起動ではすでに開いている Orbit UT を手前に表示します。`--startup` 付きで起動すると、すでに開いている場合は何もしません。`--resolve` は起動先を標準出力に表示し、Orbit 本体を実行せず終了します。PowerShell から確認する際は `& .\OrbitLatest.exe --resolve | Out-String` を使います。
+1. Place `OrbitLatest.exe` in a folder you control.
+2. Extract each release ZIP into that folder. Keep the versioned folder name so the launcher can find the executable, for example `Orbit-UT-0.5.0-win-x64\Orbit.exe`.
+3. Run `OrbitLatest.exe`. If Orbit UT is already running, the launcher brings its window to the front. After an update, the new version opens the next time you start Orbit UT.
 
-## ビルド
+To include another release folder, create `Releases.txt` next to `OrbitLatest.exe`. Put the absolute path to the folder containing the versioned releases on a single line. Use a trusted folder on a fixed local drive.
 
-Windows 上の .NET Framework 4.8 の C# コンパイラを利用します。PowerShell で `./Build.ps1 -Icon ../../src/Orbit/Assets/Orbit.ico` を実行してください。
+The launcher compares version numbers and selects the highest complete release. If both folders have the same version, the copy next to the launcher takes precedence. Older `OrbitTracker-*` releases are also supported.
 
-## スタートアップの解除
+The launcher checks the application version and required files, including `GETTING-STARTED.txt` for Orbit UT. If the matching ZIP is present, it also checks the extracted file names and sizes against the archive. These checks detect incomplete extractions. The launcher does not extract ZIPs or verify the publisher or signature.
 
-自分でショートカットを登録した場合は、Windows の「設定」→「アプリ」→「スタートアップ」で「Orbit UT」をオフにします。登録自体を削除する場合は、Windows キーと R キーで `shell:startup` を開き、「Orbit UT」のショートカットを削除します。
+## Command-line options
+
+- `--startup` leaves an existing window alone and suppresses launch error dialogs. Use this option in a Windows startup shortcut.
+- `--resolve` prints the selected executable path and exits without opening Orbit UT. In PowerShell, run `& .\OrbitLatest.exe --resolve | Out-String`.
+
+## Build
+
+The launcher uses the .NET Framework 4.8 C# compiler on Windows. Run this command in PowerShell from `tools\launcher`.
+
+```powershell
+.\Build.ps1 -Icon ..\..\src\Orbit\Assets\Orbit.ico
+```
+
+## Disable startup
+
+If you added a startup shortcut, go to **Settings → Apps → Startup** and turn off **Orbit UT**. To remove the shortcut, press **Windows + R**, enter `shell:startup`, and delete the Orbit UT shortcut.

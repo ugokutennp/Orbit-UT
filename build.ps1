@@ -43,12 +43,12 @@ try {
         Get-ChildItem -LiteralPath $folder -File | Where-Object { $_.Name -match 'license|notice' } |
             Copy-Item -Destination $noticeDir
     }
-    Copy-Item -LiteralPath '.\はじめに.txt','.\LICENSE','.\THIRD-PARTY.md' -Destination $destinationPath
+    Copy-Item -LiteralPath '.\GETTING-STARTED.txt','.\LICENSE','.\THIRD-PARTY.md' -Destination $destinationPath
     foreach ($required in 'Orbit.exe','Orbit.dll','Orbit.Core.dll','Assets\Orbit.ico','Assets\Orbit.png','Orbit.pri','App.xbf','MainWindow.xbf','TrackerRow.xbf','SettingsPage.xbf','PairingTile.xbf','TrackerPicture.xbf','Microsoft.UI.Xaml.dll') {
         if (!(Test-Path -LiteralPath (Join-Path $destinationPath $required))) { throw "Missing $required" }
     }
     if (!(Test-Path -LiteralPath (Join-Path $destinationPath 'MapView.xbf'))) { throw 'Missing MapView.xbf' }
-    foreach ($file in 'LiveView.xbf','Orbit.Scene.dll') {
+    foreach ($file in 'LiveView.xbf','OscPage.xbf','Orbit.Scene.dll','GETTING-STARTED.txt','LICENSE','THIRD-PARTY.md') {
         if (!(Test-Path -LiteralPath (Join-Path $destinationPath $file))) { throw "Missing $file" }
     }
     Write-Host "Ready: $destinationPath"

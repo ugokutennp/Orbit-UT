@@ -12,7 +12,8 @@ internal static class UsbMapTests
         const string iface = @"Instance ID: USB\VID_0BB4&PID_06A3&MI_01\SECONDARY";
         const string other = @"Instance ID: USB\VID_0BB4&PID_02F3\DONGLE";
         Check(ParseTracker(other + "\r\n" + tracker + "\r\n" + iface) == unit);
-        Check(ParseTracker(tracker.Replace("Instance ID", "インスタンス ID")) == unit);
+        // PnPUtil localizes this heading on Japanese Windows.
+        Check(ParseTracker(tracker.Replace("Instance ID", "\u30A4\u30F3\u30B9\u30BF\u30F3\u30B9 ID")) == unit);
         Check(ParseTracker(string.Join('\0', tracker.ToCharArray())) == unit);
         Reject(() => ParseTracker(iface + "\n" + other));
         Reject(() => ParseTracker(tracker + "\n" + tracker.Replace("0001", "0002")));

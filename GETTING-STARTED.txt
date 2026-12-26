@@ -1,0 +1,181 @@
+Orbit UT 0.5.0  |  Windows x64  |  Unofficial preview
+
+BEFORE YOU CLOSE THE WINDOW
+
+Exit Orbit UT sends a power-off command to every connected tracker without
+asking first. By default, the window's close button does the same. If the
+command fails, Orbit UT asks whether to exit anyway.
+
+To keep tracking during play, minimize the window. You can also open Settings,
+enable "Minimize to the system tray on close" and select Save. Click the tray
+icon to restore the window. Right-click it to choose Open Orbit UT or
+Exit Orbit UT and power off all connected trackers.
+
+FIRST RUN
+
+1. Install HTC's VIVE Ultimate Tracker service and driver for Windows.
+   https://www.vive.com/us/setup/vive-ultimate-tracker/
+2. Close VIVE Hub and connect the VIVE Wireless Dongle.
+3. Extract the entire ZIP and run Orbit.exe. This preview is unsigned.
+   The .NET and Windows App SDK runtimes are included.
+4. Turn on your paired trackers. Orbit UT starts HTC's tracker server by
+   default. Start SteamVR separately if you use it for play.
+
+To try the interface with simulated devices, run Orbit.exe --demo.
+
+TRACKERS
+
+Select a row for device details. Find flashes the tracker's LED. Power off
+targets one device and Power off all targets every connected tracker. These
+controls are unavailable while VIVE Hub is running or the target is unclear.
+The individual and group power buttons still need hardware testing. Check
+the LEDs to confirm shutdown. The log display may lag behind the devices.
+
+  Paired                    The tracker is registered.
+  Searching                 The dongle is waiting for a connection.
+  Linked · Waiting for data The wireless link is up. Waiting for the server.
+  Connected · No pose       No valid position and orientation yet.
+  Tracking                  HTC reports tracking. Check SteamVR separately.
+  — in the battery field    No reading yet.
+
+If Searching persists, keep Orbit UT open, hold the tracker's power button
+for five seconds to turn it off, then press for one second to turn it on.
+https://www.vive.com/us/support/ultimate-tracker/faq/restart-tracker.html
+
+LIVE
+
+Live shows the positions and orientations of up to five trackers without
+SteamVR or a USB scan. Drag to rotate, right-drag to pan and scroll to zoom.
+Top looks straight down. Fit all brings all tracked devices into view.
+Models stay at 1× physical scale in the scene. Zoom moves the camera.
+
+Place one tracked device on the floor with the others higher. Select Set floor.
+Orbit UT fixes the grid at the lowest position reported by any tracked device
+at that moment. The lower-left corner shows the tracker number and the space
+between grid lines. Repeat to set a new height.
+
+The initial grid is a depth guide. Set floor does not measure the room's
+floor or compensate for tracker thickness. It sets the grid height and zero
+height for OSC output. HTC and SteamVR settings stay unchanged. Changing tabs,
+moving the camera and minimizing preserve the height. Restarting Orbit UT or
+the tracker server, or opening HTC map setup, clears it.
+
+Live requires Direct3D 11. If HTC's local models are missing, numbers show
+each tracker's position. The renderer targets 60 fps. The counter measures
+frames displayed per second. Tracker updates may arrive at a different rate.
+Leaving Live or minimizing the app stops rendering. If OSC is active,
+Orbit UT keeps receiving tracker updates for the sender.
+
+OSC FOR VRCHAT
+
+Sending is off at launch. Opening the OSC page sends no packets. Demo mode
+disables sending.
+
+1. Enable OSC in VRChat's Action Menu. Optionally use Set floor in Live.
+2. Open OSC. For this PC, keep 127.0.0.1 (localhost) and UDP port 9000.
+   For another device, enter its private LAN IPv4 address and listening port.
+   UDP is unencrypted. Use a trusted network and check the destination.
+3. Select Start sending. Check the tracker numbers and routes, then calibrate
+   full-body tracking in VRChat. Orbit UT does not automatically align the
+   trackers with your headset.
+
+Waiting for tracking means no fresh, confirmed poses are available. The
+Sending count shows how many trackers Orbit UT sent data for. The app cannot
+verify that a receiver is listening or that packets arrived.
+
+Sending continues across tabs, while minimized and in the tray. It pauses
+during HTC map setup and map transfers. Select Stop sending to end the
+stream or change the destination. Exiting stops the stream and sends the
+tracker power-off commands.
+
+Positions use Unity axes (X, Y minus the Live floor height, -Z) in meters.
+The height offset is zero until you select Set floor. Changing the floor
+updates outgoing heights immediately. Rotations are Euler angles in degrees
+applied in Z-X-Y order.
+https://docs.vrchat.com/docs/osc-trackers
+
+PAIRING
+
+Registered slots show a product photo or tracker number. Select a slot for
+details. Connected means online, Offline means paired but disconnected, and
+Available means a confirmed free slot. Use Find on Trackers to flash an LED.
+
+Pairing is experimental and still needs hardware testing.
+
+1. Close VIVE Hub, connect just one dongle and turn on the tracker to add.
+2. Select Start pairing. Within 60 seconds, hold the tracker's power button
+   for two seconds until the LED flashes blue.
+3. Stay on Pairing until the slot shows Just paired.
+
+Orbit UT uses one free slot at a time. Leaving the page stops the search.
+Existing and completed pairings remain. If this fails, exit Orbit UT and
+use HTC's instructions.
+https://www.vive.com/us/support/ultimate-tracker/category_howto/pairing-ultimate-tracker-with-the-dongle.html
+
+TRACKING MAP
+
+The HTC server picks the master tracker that shares the map. Check the
+master and sync status on this page. Live uses a separate coordinate space.
+
+To inspect a saved map, connect one powered tracker with a USB data cable
+and select Scan USB. This reads an existing diagnostic report, which may
+predate your current map. More > Open local map opens a saved .tgz report
+or an individual map_<number>.db database.
+
+More > Create fresh report starts HTC diagnostics after confirmation.
+This can take several minutes, interrupt tracking, change debug logging and
+replace an earlier report. Cancel stops Orbit UT from waiting. The tracker
+may keep generating the report. Use an existing report to avoid these changes.
+
+Keep reports and maps private. They may contain room images and device IDs.
+Orbit UT skips the image databases, removes its temporary USB copy after
+processing and keeps the point cloud in memory until More > Clear view or exit.
+
+Drag to rotate, right-drag to pan and scroll to zoom. Top looks down, Fit
+recenters the map and Keyframes shows camera positions. Colors indicate how
+often the tracker observed each point. Select a point for the count. Counts
+alone cannot tell you the tracking accuracy or where blind spots are.
+
+Under PC scan quality, select Refresh to reload HTC's scores out of 100.
+S1–S8 follow scan order. Their compass directions and correspondence to the
+USB map are unknown. Orbit UT counts tracking-loss messages after tracking
+began in the latest confirmed session from the last 14 days. Median sync
+time includes only records with both a start and a finish.
+
+CREATING A MAP
+
+Connect the dongle and at least one paired tracker. Select Open setup and
+confirm to launch HTC's setup directly. Keep Orbit UT open. Tracking may
+pause and an LED may flash. To keep your current map, close the first setup
+screen without pressing the flashing tracker's power button. Continuing can
+replace your map. HTC's setup window handles scanning and saving.
+
+Once setup closes, power controls, Find and pairing are available again.
+Launch and detection have been tested. Scanning and saving still need
+hardware testing. If setup fails to open, exit Orbit UT and use VIVE Hub.
+https://www.vive.com/us/support/ultimate-tracker/category_howto/creating-a-tracking-map.html
+
+SETTINGS
+
+Select Save to apply the theme, acrylic background, always-on-top, server
+startup and tray options. You can show the last four characters of serial
+numbers next to tracker names. Device details show the full serial number.
+
+Choose your local power frequency (50 or 60 Hz). Auto sleep puts a tracker
+to sleep after three minutes of inactivity. Close VIVE Hub before saving
+these two changes. They take effect when the tracker server next starts.
+Orbit UT backs up Config.ini as Config.ini.orbit.bak in the same folder.
+https://www.vive.com/us/support/ultimate-tracker/category_howto/setting-power-frequency-and-auto-sleep-options.html
+
+PRIVACY AND COMPATIBILITY
+
+Orbit UT stores preferences in %LOCALAPPDATA%\OrbitTracker\settings.json.
+Keep settings, tracker logs and serial numbers private. OSC shares tracker
+positions and rotations only after you select Start sending. Orbit UT does
+not upload maps or logs. HTC and Steam software follow their own settings.
+
+HTC updates may affect compatibility. Exit Orbit UT and use HTC's official
+tools for firmware updates.
+
+See LICENSE for Orbit UT's own code and artwork. Review THIRD-PARTY.md and
+the Notices folder for the terms that apply to bundled components.

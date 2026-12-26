@@ -29,6 +29,7 @@ public sealed partial class MainWindow
         Dashboard.Visibility = Commands.Visibility = dashboard ? Visibility.Visible : Visibility.Collapsed;
         PairPanel.Visibility = pair ? Visibility.Visible : Visibility.Collapsed;
         LivePanel.Visibility = selected == LiveTab ? Visibility.Visible : Visibility.Collapsed;
+        OscPanel.Visibility = selected == OscTab ? Visibility.Visible : Visibility.Collapsed;
         Pages.MaxWidth = selected == LiveTab ? double.PositiveInfinity : 924;
         MapPanel.Visibility = selected == MapTab ? Visibility.Visible : Visibility.Collapsed;
         UpdateMapActivity();

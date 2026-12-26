@@ -24,8 +24,7 @@ internal static class OrbitLatest
         "SettingsPage.xbf", "PairingTile.xbf", "TrackerPicture.xbf",
         @"Assets\Orbit.ico", @"Assets\Orbit.png", "Microsoft.UI.Xaml.dll",
         "coreclr.dll", "hostfxr.dll", "hostpolicy.dll", "System.Private.CoreLib.dll",
-        "WinRT.Runtime.dll", "Microsoft.WinUI.dll", "Microsoft.WindowsAppRuntime.dll",
-        "\u306F\u3058\u3081\u306B.txt" // copied at the end of the Orbit publish script
+        "WinRT.Runtime.dll", "Microsoft.WinUI.dll", "Microsoft.WindowsAppRuntime.dll"
     };
 
     private static bool IsRegularFile(string path)
@@ -43,6 +42,9 @@ internal static class OrbitLatest
             if (!Required.All(f => IsRegularFile(Path.Combine(folder.FullName, f)))) return false;
             var info = FileVersionInfo.GetVersionInfo(Path.Combine(folder.FullName, "Orbit.exe"));
             bool renamed = folder.Name.StartsWith("Orbit-UT-", StringComparison.Ordinal);
+            // The publish script copies the guide last. Legacy OrbitTracker releases used a Japanese filename.
+            string guide = renamed ? "GETTING-STARTED.txt" : "\u306F\u3058\u3081\u306B.txt";
+            if (!IsRegularFile(Path.Combine(folder.FullName, guide))) return false;
             if (renamed && (!IsRegularFile(Path.Combine(folder.FullName, "Orbit.Scene.dll"))
                 || !IsRegularFile(Path.Combine(folder.FullName, "LiveView.xbf"))
                 || !IsRegularFile(Path.Combine(folder.FullName, "MapView.xbf")))) return false;

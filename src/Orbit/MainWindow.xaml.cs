@@ -63,6 +63,9 @@ public sealed partial class MainWindow : Window
         }
 
         Nav.SelectionChanged += OnNavigate;
+        OscPanel.StartRequested += StartOsc;
+        OscPanel.StopRequested += StopOsc;
+        LivePanel.FloorChanged += UpdatePoseSource;
         Nav.SelectedItem = TrackersTab;
         SettingsView.Saved += () =>
         {
@@ -80,6 +83,7 @@ public sealed partial class MainWindow : Window
             if (!_demo && !_closed) _timer.Start();
             if (_demo && Environment.GetCommandLineArgs().Contains("--map")) Nav.SelectedItem = MapTab;
             if (_demo && Environment.GetCommandLineArgs().Contains("--live")) Nav.SelectedItem = LiveTab;
+            if (_demo && Environment.GetCommandLineArgs().Contains("--osc")) Nav.SelectedItem = OscTab;
         };
         _timer.Tick += async (_, _) =>
         {
@@ -101,6 +105,8 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
+            _output?.Dispose();
+            _output = null;
             _transfer?.Cancel();
             StopMapActivity();
             _timer.Stop();
@@ -128,15 +134,22 @@ public sealed partial class MainWindow : Window
             {
                 if (_pairing != null) await StopPairingAsync();
                 if (_closed) return;
-                _tray ??= new TrayIcon(_hwnd, () => DispatcherQueue.TryEnqueue(ShowMain));
-                if (!_tray.Show("Orbit UT  ·  Click to open"))
+                _tray ??= new TrayIcon(_hwnd, () => DispatcherQueue.TryEnqueue(ShowMain),
+                    () => DispatcherQueue.TryEnqueue(async () =>
+                    {
+                        if (_closed || _exiting) return;
+                        ShowMain();
+                        await ExitAsync();
+                    }));
+                if (!_tray.Show(_output == null ? "Orbit UT  ·  Click to open or right-click for options"
+                    : "Orbit UT  ·  OSC enabled  ·  Right-click for options"))
                 {
                     Notify("Couldn't minimize to the system tray. Orbit UT is still running.");
                     return;
                 }
                 _hidden = true;
                 StopMapActivity();
-                _timer.Stop();
+                if (_output == null) _timer.Stop();
                 AppWindow.Hide();
                 return;
             }
@@ -287,7 +300,11 @@ public sealed partial class MainWindow : Window
                 SetButtons();
             }
         }
-        finally { _reading = false; }
+        finally
+        {
+            _reading = false;
+            if (!_closed) UpdatePoseSource();
+        }
     }
 
     private void Paint(TrackerSnapshot data)
@@ -351,7 +368,7 @@ public sealed partial class MainWindow : Window
         ExitButton.IsEnabled = !_busy && !_mapping;
         PaintSetup();
         Nav.IsEnabled = !_busy || _transfer != null;
-        TrackersTab.IsEnabled = LiveTab.IsEnabled = PairingTab.IsEnabled = _transfer == null;
+        TrackersTab.IsEnabled = LiveTab.IsEnabled = OscTab.IsEnabled = PairingTab.IsEnabled = _transfer == null;
         if (Nav.SettingsItem is NavigationViewItem settingsTab) settingsTab.IsEnabled = _transfer == null;
         PaintPairing();
         foreach (var row in _rows)

@@ -1,0 +1,60 @@
+<UserControl
+    x:Class="Orbit.OscPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                      HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="24,20,24,20" Spacing="16">
+                <TextBlock Text="OSC" Style="{StaticResource TitleTextBlockStyle}"/>
+                <Border Style="{StaticResource OrbitCard}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Destination" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                        <Grid ColumnDefinitions="*,112" ColumnSpacing="12">
+                            <TextBox x:Name="OscAddress" AutomationProperties.AutomationId="OscAddress"
+                                     Header="IPv4 address" Text="127.0.0.1" IsSpellCheckEnabled="False"
+                                     IsTextPredictionEnabled="False"/>
+                            <NumberBox x:Name="OscPort" AutomationProperties.AutomationId="OscPort"
+                                       Grid.Column="1" Header="UDP port" Value="9000" Minimum="1" Maximum="65535"
+                                       ValidationMode="Disabled" SpinButtonPlacementMode="Hidden"/>
+                        </Grid>
+                        <TextBlock Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"
+                                   Text="Use 127.0.0.1 for this PC. A private LAN address sends tracker positions and rotations to that device over unencrypted UDP."/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource OrbitCard}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="VRChat trackers" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="Enable OSC in VRChat’s Action Menu. Start sending, then calibrate full-body tracking in VRChat."/>
+                        <TextBlock x:Name="OscRoutes" AutomationProperties.AutomationId="OscRoutes"
+                                   TextWrapping="Wrap" IsTextSelectionEnabled="True" Visibility="Collapsed"/>
+                        <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,4"/>
+                        <TextBlock x:Name="OscFloor" AutomationProperties.AutomationId="OscFloor"
+                                   Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"
+                                   Text="Poses use Unity axes. Orbit UT does not automatically align trackers to your headset."/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                Background="{ThemeResource LayerFillColorDefaultBrush}" Padding="24,12,24,16">
+            <StackPanel Spacing="8">
+                <InfoBar x:Name="OscError" AutomationProperties.AutomationId="OscError"
+                         Severity="Error" IsClosable="False" IsOpen="False"/>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="OscStatus" AutomationProperties.AutomationId="OscStatus"
+                                   AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                        <TextBlock x:Name="OscHint" Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button x:Name="OscToggle" AutomationProperties.AutomationId="OscToggle" Grid.Column="1"
+                            Click="OnToggle" Content="Start sending" IsEnabled="False" VerticalAlignment="Center"
+                            Style="{StaticResource AccentButtonStyle}"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>
