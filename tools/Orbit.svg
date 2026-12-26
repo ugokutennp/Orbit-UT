@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" role="img" aria-labelledby="title" viewBox="0 0 48 48">
+  <title id="title">Orbit UT</title>
+  <defs>
+    <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="13" y1="5" x2="35" y2="43">
+      <stop stop-color="#748595"/>
+      <stop offset=".48" stop-color="#596977"/>
+      <stop offset="1" stop-color="#2B3841"/>
+    </linearGradient>
+    <linearGradient id="scan" gradientUnits="userSpaceOnUse" x1="17" y1="9" x2="28" y2="20">
+      <stop stop-color="#FFDD79" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FFDD79" stop-opacity=".92"/>
+    </linearGradient>
+    <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="32" y1="9" x2="36" y2="18">
+      <stop stop-color="#FFEC98"/>
+      <stop offset="1" stop-color="#FFB120"/>
+    </linearGradient>
+    <radialGradient id="shadow">
+      <stop offset=".43" stop-color="#061E22" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#061E22" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle id="dial" cx="24" cy="24" r="22" fill="url(#face)"/>
+  <circle id="range" cx="24" cy="24" r="14.142" fill="none" stroke="#B3C6CE" stroke-opacity="0.75" stroke-width="2.25"/>
+  <path id="sweep" d="M24 24 L8.444 8.444 A22 22 0 0 1 39.556 8.444Z" fill="url(#scan)" opacity="0.9"/>
+  <circle id="contact-shadow" cx="34" cy="15.3" r="7.6" fill="url(#shadow)"/>
+  <circle id="contact" cx="34" cy="14" r="5.25" fill="url(#signal)"/>
+</svg>

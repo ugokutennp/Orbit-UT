@@ -1,0 +1,26 @@
+<UserControl
+    x:Class="Orbit.PairingTile"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Orbit">
+    <Grid CornerRadius="8" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderThickness="1">
+        <Border x:Name="Highlight" Visibility="Collapsed" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                BorderThickness="2" CornerRadius="7"/>
+        <StackPanel Padding="4,12,4,12" VerticalAlignment="Center" Spacing="4">
+            <local:TrackerPicture x:Name="Picture" Height="68" MaxWidth="98" Margin="2,0,2,4"/>
+            <TextBlock x:Name="Label" Style="{StaticResource BodyStrongTextBlockStyle}"
+                       TextWrapping="Wrap" TextAlignment="Center"/>
+            <TextBlock x:Name="SerialSuffix" Visibility="Collapsed" MinHeight="16" Style="{StaticResource SecondaryCaption}"
+                       Typography.NumeralAlignment="Tabular" TextAlignment="Center"/>
+            <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="5" HorizontalAlignment="Center">
+                <Ellipse x:Name="Light" Width="7" Height="7" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Status" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}"
+                           TextWrapping="Wrap" TextAlignment="Center"/>
+            </Grid>
+            <TextBlock x:Name="Info" MinHeight="16" Style="{StaticResource SecondaryCaption}" TextAlignment="Center" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Button x:Name="Details" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                Style="{StaticResource SubtleButtonStyle}" CornerRadius="7" Click="OpenDetails"/>
+    </Grid>
+</UserControl>

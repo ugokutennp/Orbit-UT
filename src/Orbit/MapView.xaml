@@ -1,0 +1,36 @@
+<UserControl x:Class="Orbit.MapView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Visibility="Collapsed">
+    <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+            <TextBlock Text="Saved map" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <Button Grid.Column="1" Content="Top" Click="Top" ToolTipService.ToolTip="Look down from above"/>
+            <Button Grid.Column="2" Content="Fit" Click="Reset" ToolTipService.ToolTip="Recenter and fit the view"/>
+        </Grid>
+        <Border Background="#121A24" CornerRadius="8" BorderBrush="#303E4E" BorderThickness="1">
+            <Grid x:Name="Area" Height="304" Background="Transparent" SizeChanged="AreaResized" IsTabStop="True"
+                AutomationProperties.Name="3D viewer. Drag to orbit, right drag to pan and scroll to zoom. Arrow keys rotate, plus and minus zoom, Home resets."
+                PointerPressed="BeginDrag" PointerMoved="Drag" PointerReleased="EndDrag" PointerCanceled="CancelDrag" PointerCaptureLost="CancelDrag"
+                PointerWheelChanged="Wheel" KeyDown="Keys">
+                <Image x:Name="Plane" Stretch="Fill" IsHitTestVisible="False"/>
+                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="#D9141D29" CornerRadius="4" Padding="8,4" Margin="10" IsHitTestVisible="False">
+                    <TextBlock x:Name="Caption" FontSize="12" Foreground="#D6E4F2" TextWrapping="Wrap"/>
+                </Border>
+            </Grid>
+        </Border>
+        <TextBlock Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"
+            Text="Click a point to see its observation count. Drag to rotate, right-drag to pan, scroll to zoom."/>
+        <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock x:Name="Stats" TextWrapping="Wrap" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                <CheckBox x:Name="Frames" Grid.Column="1" Content="Keyframes" MinWidth="0" Checked="ChangeFrames" Unchecked="ChangeFrames"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6" x:Name="Bands">
+                <Border Background="#7097C5" CornerRadius="3" Height="5"/>
+                <Border Background="#36CFBD" Grid.Column="1" CornerRadius="3" Height="5"/>
+                <Border Background="#FEC566" Grid.Column="2" CornerRadius="3" Height="5"/>
+            </Grid>
+            <TextBlock x:Name="Legend" Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

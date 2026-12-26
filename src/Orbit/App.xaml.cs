@@ -1,0 +1,38 @@
+using Microsoft.UI.Xaml;
+using System.Threading;
+
+namespace Orbit;
+
+public partial class App : Application
+{
+    private MainWindow? _window;
+    private EventWaitHandle? _activate;
+    private RegisteredWaitHandle? _listener;
+
+    public App() => InitializeComponent();
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        bool demo = Environment.GetCommandLineArgs().Contains("--demo");
+        // Let the updated UI observe an existing 0.1.0 session without stopping its server.
+        var signal = demo ? @"Local\OrbitTracker.Demo.Window" : @"Local\OrbitTracker.Desktop.Window";
+        _activate = new EventWaitHandle(false, EventResetMode.AutoReset, signal, out var first);
+        if (!first)
+        {
+            _activate.Set();
+            _activate.Dispose();
+            Exit();
+            return;
+        }
+        _window = new MainWindow(demo);
+        var dispatcher = _window.DispatcherQueue;
+        _listener = ThreadPool.RegisterWaitForSingleObject(_activate,
+            (_, _) => dispatcher.TryEnqueue(() => _window.ShowMain()), null, Timeout.Infinite, false);
+        _window.Closed += (_, _) =>
+        {
+            _listener.Unregister(null);
+            _activate.Dispose();
+        };
+        _window.Activate();
+    }
+}

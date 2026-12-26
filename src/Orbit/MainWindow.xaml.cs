@@ -1,0 +1,524 @@
+using System.Runtime.InteropServices;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Orbit.Core;
+using Windows.Graphics;
+using Windows.UI;
+using WinRT.Interop;
+
+namespace Orbit;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly ViveMonitor _monitor = new();
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _timer;
+    private readonly TrackerRuntime _runtime = new();
+    private readonly List<TrackerRow> _rows = [];
+    private readonly Preferences _prefs;
+    private readonly bool _demo;
+    private readonly nint _hwnd;
+    private TrackerSnapshot? _last;
+    private TrayIcon? _tray;
+    private bool _reading, _busy, _closed, _inDialog, _hidden, _exiting, _hub, _mapping, _setupInstalled;
+    private static bool _dark;
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint hwnd);
+
+    public MainWindow(bool demo)
+    {
+        _demo = demo;
+        _prefs = _demo ? new() : Preferences.Load();
+        InitializeComponent();
+        // Poll even when the XAML surface is occluded by SteamVR or a game.
+        _timer = DispatcherQueue.CreateTimer();
+        _timer.Interval = TimeSpan.FromSeconds(2);
+        _timer.IsRepeating = true;
+        _hwnd = WindowNative.GetWindowHandle(this);
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(DragArea);
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Orbit.ico"));
+        double scale = GetDpiForWindow(_hwnd) / 96.0;
+        int Dip(int value) => (int)Math.Round(value * scale);
+        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+        int width = Math.Min(Dip(896), area.Width);
+        int height = Math.Min(Dip(632), area.Height - Dip(12));
+        AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2,
+            area.Y + (area.Height - height) / 2, width, height));
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = Dip(680);
+            presenter.PreferredMinimumHeight = Dip(420);
+            presenter.IsAlwaysOnTop = _prefs.Pin;
+        }
+        if (_demo)
+        {
+            Title = DragArea.Title = "Orbit UT  ·  Demo";
+            _prefs.Theme = 2;
+        }
+
+        Nav.SelectionChanged += OnNavigate;
+        Nav.SelectedItem = TrackersTab;
+        SettingsView.Saved += () =>
+        {
+            if (!_demo && !_prefs.Save()) SettingsView.ReportSaveFailed();
+            ApplyTheme();
+        };
+        ApplyTheme();
+        Root.ActualThemeChanged += (_, _) => ColorsChanged();
+        Root.Loaded += async (_, _) =>
+        {
+            ColorsChanged();
+            if (Nav.SettingsItem is NavigationViewItem settings) settings.Content = "Settings";
+            if (!_demo && _prefs.StartServer) await StartAsync(true);
+            else await RefreshAsync();
+            if (!_demo && !_closed) _timer.Start();
+            if (_demo && Environment.GetCommandLineArgs().Contains("--map")) Nav.SelectedItem = MapTab;
+            if (_demo && Environment.GetCommandLineArgs().Contains("--live")) Nav.SelectedItem = LiveTab;
+        };
+        _timer.Tick += async (_, _) =>
+        {
+            if (!_closed && LivePanel.Visibility == Visibility.Visible) UpdateMapActivity();
+            await RefreshAsync();
+        };
+        Activated += async (_, args) =>
+        {
+            if (!_closed) UpdateMapActivity();
+            if (!_hidden && _last != null && args.WindowActivationState != WindowActivationState.Deactivated)
+                await RefreshAsync();
+        };
+        AppWindow.Changed += (_, args) =>
+        {
+            if (!_closed && (args.DidVisibilityChange || args.DidPresenterChange || args.DidSizeChange))
+                UpdateMapActivity();
+        };
+        AppWindow.Closing += OnClosing;
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _transfer?.Cancel();
+            StopMapActivity();
+            _timer.Stop();
+            _pairTimer?.Stop();
+            _tray?.Dispose();
+            _runtime.Dispose();
+        };
+    }
+
+    private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_exiting || _demo) return;
+        if (_transfer != null)
+        {
+            args.Cancel = true;
+            _transfer.Cancel();
+            return;
+        }
+        args.Cancel = true;
+        if (_inDialog || _busy) return;
+        DispatcherQueue.TryEnqueue(async () =>
+        {
+            if (_closed || _busy || _inDialog || _hidden) return;
+            if (_prefs.TrayOnClose)
+            {
+                if (_pairing != null) await StopPairingAsync();
+                if (_closed) return;
+                _tray ??= new TrayIcon(_hwnd, () => DispatcherQueue.TryEnqueue(ShowMain));
+                if (!_tray.Show("Orbit UT  ·  Click to open"))
+                {
+                    Notify("Couldn't minimize to the system tray. Orbit UT is still running.");
+                    return;
+                }
+                _hidden = true;
+                StopMapActivity();
+                _timer.Stop();
+                AppWindow.Hide();
+                return;
+            }
+            await ExitAsync();
+        });
+    }
+
+    private async void OnExit(object sender, RoutedEventArgs e) => await ExitAsync();
+
+    private async Task ExitAsync()
+    {
+        if (_closed || _exiting || _inDialog || _busy) return;
+        if (_pairing != null) await StopPairingAsync();
+        if (_closed || _exiting || _busy) return;
+        if (!_demo)
+        {
+            if (_mapping || TrackerRuntime.MapSetupRunning)
+            {
+                Notify("Close HTC map setup first. Exiting Orbit UT would interrupt setup and power off your trackers.");
+                return;
+            }
+            _busy = true;
+            SetButtons();
+            ExitButton.Content = "Exiting…";
+            string? problem;
+            try
+            {
+                problem = await Task.Run(() => TrackerShutdown.PowerOff(_monitor, () => TrackerRuntime.HubRunning));
+            }
+            catch (Exception)
+            {
+                problem = "Couldn't confirm that all trackers powered off. Check their LEDs.";
+            }
+            if (_closed) return;
+            if (problem != null && !await AskAsync("Exit anyway?", problem, "Exit Orbit UT", true))
+            {
+                _busy = false;
+                ExitButton.Content = "Exit Orbit UT";
+                SetButtons();
+                return;
+            }
+        }
+        _exiting = true;
+        Close();
+    }
+
+    internal void ShowMain()
+    {
+        if (_closed) return;
+        _hidden = false;
+        _tray?.Hide();
+        AppWindow.Show();
+        UpdateMapActivity();
+        if (AppWindow.Presenter is OverlappedPresenter p && p.State == OverlappedPresenterState.Minimized)
+            p.Restore();
+        Activate();
+        SetForegroundWindow(_hwnd);
+        if (!_demo) _timer.Start();
+        _ = RefreshAsync();
+    }
+
+    private void ApplyTheme()
+    {
+        Root.RequestedTheme = (ElementTheme)_prefs.Theme;
+        SystemBackdrop = _prefs.Acrylic ? new DesktopAcrylicBackdrop() : null;
+        if (AppWindow.Presenter is OverlappedPresenter presenter) presenter.IsAlwaysOnTop = _prefs.Pin;
+        ColorsChanged();
+    }
+
+    private void ColorsChanged()
+    {
+        _dark = Root.ActualTheme == ElementTheme.Dark;
+        bool highContrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
+        Root.Background = _prefs.Acrylic && !highContrast ? null :
+            new SolidColorBrush(highContrast ? new Windows.UI.ViewManagement.UISettings().GetColorValue(
+                Windows.UI.ViewManagement.UIColorType.Background) :
+                _dark ? Color.FromArgb(255,32,32,32) : Color.FromArgb(255,243,243,243));
+        var bar = AppWindow.TitleBar;
+        bar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+        bar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
+        bar.ButtonForegroundColor = _dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+        bar.ButtonHoverForegroundColor = bar.ButtonForegroundColor;
+        bar.ButtonHoverBackgroundColor = _dark ? Color.FromArgb(28,255,255,255) : Color.FromArgb(19,0,0,0);
+        if (_last != null) Paint(_last);
+    }
+
+    internal static Brush Indicator(bool? state)
+    {
+        if (new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)
+            return new SolidColorBrush(new Windows.UI.ViewManagement.UISettings()
+                .GetColorValue(Windows.UI.ViewManagement.UIColorType.Foreground));
+        var hex = state switch
+        {
+            true => _dark ? 0x6CCB5F : 0x0F7B0F,
+            false => _dark ? 0xFCE100 : 0x9D5D00,
+            null => _dark ? 0x999999 : 0x727272
+        };
+        return new SolidColorBrush(Color.FromArgb(255, (byte)(hex >> 16), (byte)(hex >> 8), (byte)hex));
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_closed || _reading) return;
+        _reading = true;
+        try
+        {
+            var (next, hub, mapping, installed) = _demo ? (Demo.Snapshot, false, false, false) :
+                await Task.Run(() => (_monitor.Read(), TrackerRuntime.HubRunning,
+                    TrackerRuntime.MapSetupRunning, TrackerRuntime.MapSetupInstalled));
+            if (_closed) return;
+            bool changed = _hub != hub || _mapping != mapping || _setupInstalled != installed;
+            if (_pairing != null && !_busy)
+            {
+                if (!_hub && !hub && !mapping && _pairing.IsComplete(next))
+                {
+                    Paired(next);
+                    ResetPairing();
+                    changed = true;
+                }
+                else if (hub || mapping || next.HubRunning || !next.ServerRunning || next.DongleConnected == false)
+                    await StopPairingAsync("Pairing stopped because the connection changed.");
+                if (_closed) return;
+            }
+            if (mapping && !_mapping) LivePanel.ClearFloor();
+            _mapping = mapping;
+            _setupInstalled = installed;
+            _hub = hub;
+            if (changed || _last == null || _last with { Trackers = next.Trackers } != next ||
+                !_last.Trackers.SequenceEqual(next.Trackers))
+                Paint(next);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (!_closed)
+            {
+                _last = null;
+                ActionButton.IsEnabled = false;
+                Cards.Children.Clear();
+                _rows.Clear();
+                Count.Text = "—";
+                ServerState.Text = DongleState.Text = "Unknown";
+                ServerLight.Fill = DongleLight.Fill = Indicator(null);
+                Warning.Text = "Couldn't read the device status. Orbit UT will try again automatically.";
+                Warning.Visibility = Visibility.Visible;
+                MasterStatus.Text = "Unknown";
+                MapList.Children.Clear();
+                PairState.Text = "Waiting for tracker status.";
+                SetButtons();
+            }
+        }
+        finally { _reading = false; }
+    }
+
+    private void Paint(TrackerSnapshot data)
+    {
+        _last = data;
+        int online = data.Trackers.Count(d => d.Connected);
+        Count.Text = data.ServerRunning ? $"{online} of {data.Trackers.Count} connected" : $"{data.Trackers.Count} paired";
+        ServerState.Text = !data.ServerRunning ? "Stopped" :
+            _hub || data.HubRunning ? "Hub detected" : _runtime.OwnsServer || _demo ? "Standalone" : "External server";
+        ServerLight.Fill = Indicator(data.ServerRunning ? true : null);
+        DongleState.Text = data.DongleConnected switch { true => "Connected", false => "Disconnected", null => "Unknown" };
+        DongleLight.Fill = Indicator(data.DongleConnected);
+        while (_rows.Count > data.Trackers.Count)
+        {
+            var item = _rows[^1];
+            _rows.RemoveAt(_rows.Count - 1);
+            item.Selected -= ShowDetails;
+            item.FindRequested -= FindDevice;
+            item.PowerOffRequested -= PowerOffDevice;
+            Cards.Children.Remove(item);
+        }
+        for (int i = 0; i < data.Trackers.Count; i++)
+        {
+            if (_rows.Count == i)
+            {
+                var item = new TrackerRow();
+                item.Selected += ShowDetails;
+                item.FindRequested += FindDevice;
+                item.PowerOffRequested += PowerOffDevice;
+                _rows.Add(item);
+                Cards.Children.Add(item);
+            }
+            _rows[i].Render(data.Trackers[i], _prefs, data.ServerRunning);
+        }
+        Empty.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        string? note = data.Warning;
+        if (_hub || data.HubRunning)
+            note = "VIVE Hub is running. For standalone mode, close VIVE Hub and start the server in Orbit UT.";
+        else if (note == null && data.DongleConnected == false) note = "Check the dongle’s USB connection.";
+        else if (note == null && online == 0 && data.Trackers.Any(t => t.Searching))
+            note = "Waiting for a wireless signal. If a tracker is already on, turn it off for a moment and turn it back on.";
+        else if (note == null && !_demo && data.Trackers.Any(t => t.Connected && !TrackerActions.CanControl(data, t)))
+            note = "Waiting for a verified wireless address. Controls stay disabled until the tracker is identified.";
+        else if (note == null && data.ServerRunning && !_runtime.OwnsServer && !_demo)
+            note = "Another app started this server. Keep that app open to stay connected.";
+        else if (note == null && online > 0 && data.Trackers.All(t => t.Tracking != true))
+            note = "Connected. Waiting for the tracker server to report a valid pose.";
+        if (_mapping) note = "HTC map setup is open. Keep Orbit UT running. Device controls resume when you close setup.";
+        Warning.Text = note ?? "";
+        Warning.Visibility = string.IsNullOrEmpty(note) ? Visibility.Collapsed : Visibility.Visible;
+        PaintMap(data);
+        SetButtons();
+    }
+
+    private void SetButtons()
+    {
+        bool running = _last?.ServerRunning == true;
+        bool enabled = !_demo && !_busy && !_mapping && _pairing == null && _last != null && !_hub && !_last.HubRunning;
+        ActionButton.Content = running ? "Power off all" : _busy ? "Starting…" : "Start server";
+        ActionButton.IsEnabled = enabled && (!running || TrackerActions.CanPowerOffAll(_last));
+        ExitButton.IsEnabled = !_busy && !_mapping;
+        PaintSetup();
+        Nav.IsEnabled = !_busy || _transfer != null;
+        TrackersTab.IsEnabled = LiveTab.IsEnabled = PairingTab.IsEnabled = _transfer == null;
+        if (Nav.SettingsItem is NavigationViewItem settingsTab) settingsTab.IsEnabled = _transfer == null;
+        PaintPairing();
+        foreach (var row in _rows)
+            row.SetActionsEnabled(enabled && row.Device != null && TrackerActions.CanControl(_last, row.Device));
+    }
+
+    private void Notify(string message, InfoBarSeverity severity = InfoBarSeverity.Warning)
+    {
+        Banner.Message = message;
+        Banner.Severity = severity;
+        Banner.IsOpen = true;
+    }
+
+    private async Task StartAsync(bool initial)
+    {
+        if (_busy || _demo || _closed) return;
+        _busy = true;
+        Banner.IsOpen = false;
+        SetButtons();
+        try
+        {
+            var error = await Task.Run(() => initial && TrackerRuntime.HubRunning ? null : _runtime.Start());
+            if (error != null && !_closed) Notify(error);
+        }
+        catch (Exception) { if (!_closed) Notify("Couldn't check whether the tracker server started."); }
+        finally
+        {
+            _busy = false;
+            if (!_closed) SetButtons();
+        }
+        await RefreshAsync();
+    }
+
+    private async void OnAction(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _demo || _closed || _last == null) return;
+        if (!_last.ServerRunning) { await StartAsync(false); return; }
+        if (!TrackerActions.CanPowerOffAll(_last)) return;
+        await RequestAsync(TrackerAction.PowerOff, _last.Trackers.Where(t => t.Connected).ToArray(), true);
+    }
+
+    private async void FindDevice(TrackerState device) =>
+        await RequestAsync(TrackerAction.Find, [device], false);
+
+    private async void PowerOffDevice(TrackerState device) =>
+        await RequestAsync(TrackerAction.PowerOff, [device], false);
+
+    private async Task RequestAsync(TrackerAction action, TrackerState[] targets, bool all)
+    {
+        if (_demo || _closed || _busy || _mapping || _pairing != null || _inDialog || _last == null || _hub || targets.Length == 0) return;
+        var shown = _last;
+        if (!targets.All(t => TrackerActions.CanControl(shown, t))) return;
+        var names = targets.Select(t => TrackerRow.NameFor(t)).ToArray();
+        if (action == TrackerAction.PowerOff)
+        {
+            string title = all ? "Power off all trackers?" : "Power off this tracker?";
+            string caption = all ? "Power off all" : "Power off";
+            string devices = string.Join("\n", names.Select(name => $"•  {name}"));
+            if (!await AskAsync(title, $"Tracking will stop for the following devices.\n\n{devices}\n\nTurn them back on with their power buttons.", caption, true))
+                return;
+        }
+        if (_closed || _busy) return;
+        _busy = true;
+        Banner.IsOpen = false;
+        SetButtons();
+        try
+        {
+            await Task.Run(() =>
+            {
+                if (all)
+                {
+                    var current = _monitor.Read();
+                    if (current.Trackers.Count(t => t.Connected) != targets.Length ||
+                        !targets.All(t => TrackerActions.CanControl(current, t)))
+                        throw new InvalidOperationException("The list of connected trackers changed. Check it and try again.");
+                }
+                TrackerActions.Send(_monitor, shown, targets, action, () => TrackerRuntime.DeviceBusy);
+            });
+            if (_closed) return;
+            if (action == TrackerAction.Find)
+            {
+                Notify($"Find signal sent to {names[0]}. Look for the flashing LED.", InfoBarSeverity.Informational);
+                await Task.Delay(1100);
+            }
+            else
+            {
+                Notify("Power off requested. Checking the connection…", InfoBarSeverity.Informational);
+                var pending = targets.Select(t => t.Serial).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                for (int i = 0; i < 12 && !_closed && pending.Count > 0; i++)
+                {
+                    await Task.Delay(500);
+                    var status = await Task.Run(_monitor.Read);
+                    if (status.ServerRunning && status.Warning == null && status.DongleConnected == true &&
+                        status.DongleSerial == shown.DongleSerial)
+                        foreach (var t in status.Trackers)
+                            if (!t.Connected && t.RadioConnected != true) pending.Remove(t.Serial);
+                }
+                if (!_closed)
+                {
+                    if (pending.Count == 0) Notify(targets.Length == 1 ? $"{names[0]} disconnected." :
+                        $"{targets.Length} trackers disconnected.", InfoBarSeverity.Success);
+                    else Notify($"Could not confirm disconnection for {pending.Count} of {targets.Length}. Check the LEDs.");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or InvalidOperationException)
+        {
+            if (!_closed) Notify(ex.Message);
+        }
+        catch (Exception)
+        {
+            if (!_closed) Notify("Could not complete the request. Check the dongle and tracker connections.");
+        }
+        finally
+        {
+            _busy = false;
+            if (!_closed) SetButtons();
+        }
+        await RefreshAsync();
+    }
+
+    private async Task<bool> AskAsync(string title, object content, string? accept, bool safeDefault = false)
+    {
+        if (_inDialog || _closed) return false;
+        _inDialog = true;
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                Title = title,
+                XamlRoot = Root.XamlRoot,
+                RequestedTheme = Root.RequestedTheme,
+                Content = content,
+                PrimaryButtonText = accept ?? "",
+                CloseButtonText = accept == null ? "Close" : "Cancel",
+                DefaultButton = safeDefault || accept == null ? ContentDialogButton.Close : ContentDialogButton.Primary
+            };
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+        catch (COMException)
+        {
+            if (!_closed) Notify("Couldn't open the dialog. Please try again.");
+            return false;
+        }
+        finally { _inDialog = false; }
+    }
+
+    private static TextBlock Hint(string value) => new()
+    {
+        Text = value, TextWrapping = TextWrapping.Wrap, FontSize = 13,
+        IsTextSelectionEnabled = true
+    };
+
+    private async void ShowDetails(TrackerState device)
+    {
+        if (_inDialog || _busy || string.IsNullOrWhiteSpace(device.Serial)) return;
+        var details = new StackPanel { Spacing = 12, MinWidth = 244 };
+        string wireless = device.RadioConnected == true ? "Linked" : device.Searching ? "Searching" :
+            device.RadioConnected == false ? "No signal" : "Unknown";
+        details.Children.Add(Hint($"Serial number    {device.Serial}"));
+        details.Children.Add(Hint($"Wireless link    {wireless}"));
+        details.Children.Add(Hint($"Tracker server    {(device.Connected ? "Connected" : "No data")}"));
+        details.Children.Add(Hint($"Tracking    {device.Tracking switch { true => "Active", false => "No valid pose", null => "Unknown" }}"));
+        details.Children.Add(Hint($"Firmware    {device.Firmware ?? "Unknown"}"));
+        details.Children.Add(Hint($"Map    {device.MapLabel}"));
+        details.Children.Add(Hint($"Role    {device.IsHost switch { true => "Master", false => "Follower", null => "Unknown" }}"));
+        details.Children.Add(Hint($"Map status    {device.MapStatus?.ToString() ?? "—"}      Sync state    {device.MapState?.ToString() ?? "—"}"));
+        await AskAsync(TrackerRow.NameFor(device), details, null);
+    }
+}
