@@ -42,10 +42,10 @@ float4 RoomPS(Background b) : SV_TARGET {
         float2 delta=ground-world[j][3].xz;
         float r=length(delta);
         float radius=min(guide.y*.42,guide.w);
-        float ring=1-smoothstep(.0,max(fwidth(r)*1.25,.00005),abs(r-radius));
+        float ring=1-smoothstep(.0,max(fwidth(r)*(light ? 1.7 : 1.25),.00005),abs(r-radius));
         float d=r/max(radius,.001);
         float glow=exp(-2*d*d)*falloff;
-        c=lerp(c,color[j].rgb,(light ? .88 : .64)*ring*falloff);
+        c=lerp(c,color[j].rgb,(light ? 1.0 : .64)*ring*falloff);
         c+=(light ? (color[j].rgb-c)*.14 : color[j].rgb*.17)*glow;
     }
     return float4(c*side,1);

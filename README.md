@@ -4,7 +4,7 @@
 
 Check battery levels, locate a tracker by flashing its LED, and view live poses from up to five VIVE Ultimate Trackers. Orbit UT runs on Windows 11 x64 and uses HTC’s installed tracker service. You can leave VIVE Hub closed.
 
-**[Download for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.1/Orbit-UT-0.5.1-win-x64.zip)** · [Release notes and checksums](https://github.com/ugokutennp/Orbit-UT/releases) · [User guide](GUIDE.md) · [Build from source](GUIDE.md#build-from-source)
+**[Download for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.2/Orbit-UT-0.5.2-win-x64.zip)** · [Release notes and checksums](https://github.com/ugokutennp/Orbit-UT/releases) · [User guide](GUIDE.md) · [Build from source](GUIDE.md#build-from-source)
 
 > [!IMPORTANT]
 > **Exiting Orbit UT powers off all connected trackers.** Minimize the window to keep tracking. To hide it when you press ×, enable **Minimize to the system tray on close** in Settings and save. Click the tray icon to reopen the window, or right-click it to open or exit.

@@ -54,7 +54,9 @@ public sealed partial class TrackerRow : UserControl
         Battery.Text = (device.Connected && device.Charging ? "Charging " : "") +
             (charge.HasValue ? $"{charge}%" : "—");
         Level.Visibility = charge.HasValue ? Visibility.Visible : Visibility.Collapsed;
-        Level.ShowPaused = charge <= 20 && !device.Charging;
+        // The paused-state animation retains its original color across theme changes.
+        Level.Style = charge <= 20 && !device.Charging
+            ? (Style)Application.Current.Resources["LowBattery"] : null;
         Level.Value = charge ?? 0;
         string role = device.IsHost == true ? ", Master" : "";
         string identity = serial == "" ? "" : $", serial ending in {serial}";

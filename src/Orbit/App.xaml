@@ -6,6 +6,38 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <!-- Only the light theme needs a different accent. The WinUI
+                             control templates resolve these aliases independently. -->
+                        <ResourceDictionary x:Key="Default"/>
+                        <ResourceDictionary x:Key="Dark"/>
+                        <ResourceDictionary x:Key="HighContrast"/>
+                        <ResourceDictionary x:Key="Light">
+                            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#1269E3"/>
+                            <SolidColorBrush x:Key="OrbitAccentHover" Color="#0B60D3"/>
+                            <SolidColorBrush x:Key="OrbitAccentPressed" Color="#0C58BE"/>
+                            <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#105ECE"/>
+                            <StaticResource x:Key="AccentButtonBackground" ResourceKey="AccentFillColorDefaultBrush"/>
+                            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="OrbitAccentHover"/>
+                            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="OrbitAccentPressed"/>
+                            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="White"/>
+                            <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="AccentFillColorDefaultBrush"/>
+                            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="OrbitAccentHover"/>
+                            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="OrbitAccentPressed"/>
+                            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeChecked" ResourceKey="AccentFillColorDefaultBrush"/>
+                            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" ResourceKey="OrbitAccentHover"/>
+                            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" ResourceKey="OrbitAccentPressed"/>
+                            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#147BFA"/>
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#14147BFA"/>
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#1F147BFA"/>
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="#29147BFA"/>
+                            <SolidColorBrush x:Key="ProgressBarForeground" Color="#147BFA"/>
+                            <SolidColorBrush x:Key="SystemFillColorCautionBrush" Color="#FF7816"/>
+                            <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#00A46B"/>
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
             </ResourceDictionary.MergedDictionaries>
             <Style x:Key="OrbitCard" TargetType="Border">
                 <Setter Property="BorderThickness" Value="1"/>
@@ -28,6 +60,9 @@
             </Style>
             <Style x:Key="StatusOffline" TargetType="Ellipse">
                 <Setter Property="Fill" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+            </Style>
+            <Style x:Key="LowBattery" TargetType="ProgressBar" BasedOn="{StaticResource DefaultProgressBarStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}"/>
             </Style>
             <Style x:Key="SectorTrack" TargetType="Grid">
                 <Setter Property="Background" Value="{ThemeResource ControlFillColorTertiaryBrush}"/>

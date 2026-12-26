@@ -14,15 +14,15 @@ namespace Orbit;
 
 public sealed partial class MapView : UserControl
 {
-    // The bitmap and the observation bars share one palette. Use deeper inks
-    // on a light surface so even single-pixel features stand out against the grid.
+    // Keep the bitmap, the observation bars and their legend in sync.
     private readonly record struct MapColors(int Surface, int MinorGrid, int MajorGrid,
         int Low, int Medium, int High, int Keyframe, int Selection);
     private static readonly MapColors Light = new(0xF8FAFD, 0xE6EBF1, 0xCED9E5,
-        0x436CA5, 0x007864, 0xA56100, 0x7B32BC, 0x182637);
+        0x2280F4, 0x009D83, 0xF65E16, 0xA454F6, 0x182637);
     private static readonly MapColors Dark = new(0x121A24, 0x1E2B3A, 0x293B50,
         0x7097C5, 0x36CFBD, 0xFEC566, 0xE5CBFF, 0xFFFFFF);
     private MapColors _colors;
+    private (int Low, int Medium, int High) _counts;
     private MapGeometry? _data;
     private (Vector3 World, int Observations)? _selection;
     private bool _dragged, _pan, _queued;
@@ -51,10 +51,18 @@ public sealed partial class MapView : UserControl
         LowBand.Background = BrushFor(_colors.Low);
         MidBand.Background = BrushFor(_colors.Medium);
         HighBand.Background = BrushFor(_colors.High);
+        UpdateLegend();
         Schedule();
 
         static SolidColorBrush BrushFor(int rgb) => new(Windows.UI.Color.FromArgb(
             255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+    }
+
+    private void UpdateLegend()
+    {
+        if (_data == null) return;
+        string highColor = _colors == Dark ? "Gold" : "Orange";
+        Legend.Text = $"Observations per point    Blue  ≤2 ({_counts.Low:N0})     Teal  3–5 ({_counts.Medium:N0})     {highColor}  6+ ({_counts.High:N0})";
     }
 
     internal void Show(MapGeometry? map)
@@ -84,7 +92,8 @@ public sealed partial class MapView : UserControl
         int high = map.Points.Count(p => p.Observations >= 6);
         int mid = n - low - high;
         Stats.Text = $"{n:N0} landmarks   ·   {map.Cameras.Length:N0} keyframes";
-        Legend.Text = $"Observations per point    Blue  ≤2 ({low:N0})     Teal  3–5 ({mid:N0})     Gold  6+ ({high:N0})";
+        _counts = (low, mid, high);
+        UpdateLegend();
         int[] counts = [low, mid, high];
         for (int i = 0; i < counts.Length; i++)
             Bands.ColumnDefinitions[i].Width = new GridLength(counts[i], GridUnitType.Star);

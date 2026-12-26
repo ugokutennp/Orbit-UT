@@ -13,7 +13,7 @@
             <Setter Property="IsHitTestVisible" Value="False"/>
         </Style>
         <Style x:Key="LiveTrackerLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorInverseBrush}"/>
+            <Setter Property="Foreground" Value="#162032"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="VerticalAlignment" Value="Center"/>

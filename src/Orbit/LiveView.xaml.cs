@@ -15,19 +15,19 @@ namespace Orbit;
 public sealed partial class LiveView : UserControl
 {
     private const float Fov = .73f;
-    // Labels and projected rings share a hue. Light surfaces need darker inks
-    // under the inverse (white) WinUI label foreground.
-    private static readonly Vector4[] DarkColors =
+    // Keep the tracker identity colors on both themes. Only the thin floor
+    // rings need more saturation against the light grid.
+    private static readonly Vector4[] LabelColors =
     [
         new(1,.82f,.31f,1),new(.31f,.90f,.82f,1),new(.55f,.77f,1,1),
         new(1,.57f,.42f,1),new(.81f,.69f,1,1)
     ];
-    private static readonly Vector4[] LightColors =
+    private static readonly Vector4[] LightRings =
     [
-        new(.52f,.34f,0,1),new(0,.42f,.37f,1),new(.09f,.35f,.62f,1),
-        new(.67f,.24f,.12f,1),new(.45f,.27f,.72f,1)
+        new(1,.66f,0,1),new(0,.63f,.55f,1),new(.09f,.49f,.98f,1),
+        new(.98f,.32f,.24f,1),new(.63f,.32f,.96f,1)
     ];
-    private Vector4[] _colors=DarkColors;
+    private Vector4[] _ringColors=LabelColors;
     private static readonly Quaternion LocalModelTurn = new(1,0,0,0);
     private readonly Vector3[] _positions = new Vector3[5];
     private readonly Quaternion[] _orientations = new Quaternion[5];
@@ -61,10 +61,11 @@ public sealed partial class LiveView : UserControl
         var labelStyle=(Style)Resources["LiveTrackerLabel"];
         for(int i=0;i<5;i++)
         {
+            var c=LabelColors[i];
             var b=new Border
             {
                 Visibility=Visibility.Collapsed,
-                Background=new SolidColorBrush(),
+                Background=new SolidColorBrush(Color.FromArgb(255,(byte)(c.X*255),(byte)(c.Y*255),(byte)(c.Z*255))),
                 CornerRadius=new CornerRadius(5), Width=78,Height=23,
                 Child=new TextBlock { Text=$"Tracker {i+1}", Style=labelStyle },
                 RenderTransform=_moves[i]=new TranslateTransform()
@@ -77,12 +78,7 @@ public sealed partial class LiveView : UserControl
 
     private void ApplyPalette()
     {
-        _colors=ActualTheme==ElementTheme.Light ? LightColors : DarkColors;
-        for (int i=0;i<_tags.Length;i++)
-        {
-            var c=_colors[i];
-            ((SolidColorBrush)_tags[i].Background).Color=Color.FromArgb(255,(byte)(c.X*255),(byte)(c.Y*255),(byte)(c.Z*255));
-        }
+        _ringColors=ActualTheme==ElementTheme.Light ? LightRings : LabelColors;
         _force=true;
         if (!_rendering && _renderer!=null) Tick();
     }
@@ -346,7 +342,7 @@ public sealed partial class LiveView : UserControl
             // Both the HTC mesh and the tracking coordinates are in metres.
             var matrix=Matrix4x4.CreateFromQuaternion(rotation);
             matrix.Translation=p;
-            _renderer!.Instance(count++,matrix,_colors[k]);
+            _renderer!.Instance(count++,matrix,_ringColors[k]);
             Vector4 clip=Vector4.Transform(new Vector4(p,1),camera);
             if(clip.W<=.005f || Math.Abs(clip.X)>clip.W || Math.Abs(clip.Y)>clip.W)
             { label.Visibility=Visibility.Collapsed;continue; }
