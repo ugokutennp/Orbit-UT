@@ -9,7 +9,7 @@
     <Product>Orbit UT</Product>
     <Authors>Orbit UT contributors</Authors>
     <Description>Desktop companion for VIVE Ultimate Tracker</Description>
-    <Version>0.5.2</Version>
+    <Version>0.5.3</Version>
     <SceneDir>$(MSBuildProjectDirectory)\obj\scene\$(Configuration)</SceneDir>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>

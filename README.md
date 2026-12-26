@@ -4,7 +4,7 @@
 
 Check battery levels, locate a tracker by flashing its LED, and view live poses from up to five VIVE Ultimate Trackers. Orbit UT runs on Windows 11 x64 and uses HTC’s installed tracker service. You can leave VIVE Hub closed.
 
-**[Download for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.2/Orbit-UT-0.5.2-win-x64.zip)** · [Release notes and checksums](https://github.com/ugokutennp/Orbit-UT/releases) · [User guide](GUIDE.md) · [Build from source](GUIDE.md#build-from-source)
+**[Download for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.3/Orbit-UT-0.5.3-win-x64.zip)** · [Release notes and checksums](https://github.com/ugokutennp/Orbit-UT/releases) · [User guide](GUIDE.md) · [Build from source](GUIDE.md#build-from-source)
 
 > [!IMPORTANT]
 > **Exiting Orbit UT powers off all connected trackers.** Minimize the window to keep tracking. To hide it when you press ×, enable **Minimize to the system tray on close** in Settings and save. Click the tray icon to reopen the window, or right-click it to open or exit.
@@ -26,7 +26,7 @@ Want to explore without hardware? Run `Orbit.exe --demo` for a simulated session
 | **Live** | Real-time 3D poses at physical scale, a top view, and a floor reference you can set with one tracker |
 | **OSC** | Send poses in VRChat’s tracker format to a local app or another device on your network |
 | **Pairing** | Registered trackers, available slots and experimental pairing |
-| **Tracking map** | Map synchronization, current master, saved USB point clouds, PC scan quality and access to HTC’s map setup |
+| **Tracking map** | Map synchronization, current master, USB import, offline map snapshots, PC scan quality and HTC’s map setup |
 | **Settings** | Theme, acrylic, tray behavior, tracker server startup, power frequency and auto sleep |
 
 ### Set the floor
@@ -34,6 +34,10 @@ Want to explore without hardware? Run `Orbit.exe --demo` for a simulated session
 Place one tracked device on the floor with the others higher. In **Live**, select **Set floor**. The lowest reported position becomes the grid height and the zero height for OSC. The lower-left label identifies the source tracker. Repeat to set a new reference.
 
 The reference survives camera changes, tab switches and minimization. It clears when Orbit UT or the tracker server restarts, or when map setup opens. There is no correction for the thickness of the device. SteamVR and HTC settings stay unchanged.
+
+### Save a map for offline viewing
+
+With a map displayed, choose **Tracking map → More → Save map…**. Use **More → Open local map…** to view the `.orbitmap` file later without a tracker. The file contains room geometry and observation counts. It excludes camera images, serial numbers and logs. Keep it private. See the [map guide](GUIDE.md#inspect-a-saved-map) for details.
 
 ### Send poses to VRChat
 

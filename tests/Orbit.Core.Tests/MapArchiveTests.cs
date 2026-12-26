@@ -55,6 +55,9 @@ internal static class MapArchiveTests
             var loaded = MapArchive.Read(archive);
             Check(loaded.Points.SequenceEqual(original.Points) && loaded.Cameras.SequenceEqual(original.Cameras));
             Check(Directory.GetFiles(root).Length == 2);
+            // Save the decoded diagnostic, without carrying along its SQLite tables or unrelated members.
+            MapSnapshotTests.RoundTrip(root, loaded);
+            Check(File.ReadAllBytes(path).SequenceEqual(data));
             Throws<OperationCanceledException>(() => MapArchive.Read(archive, new CancellationToken(true)));
             Pack(member, "data/hdlog/mapdata/map_13.db");
             Throws<InvalidDataException>(() => MapArchive.Read(archive));
@@ -69,6 +72,7 @@ internal static class MapArchiveTests
             Check(tilted.GravityAligned && tilted.Up == -Vector3.UnitZ);
             Check(MathF.Abs(Vector3.Dot(Vector3.Cross(tilted.Right, tilted.Up), tilted.Back) - 1) < 1e-5f);
             Check(tilted.Points.Any(p => p.Y == -3 && p.Observations == 7));
+            MapSnapshotTests.RoundTrip(root, tilted);
             Execute(path, "UPDATE Map_mat SET data=zeroblob(24);");
             Check(!MapArchive.Read(path).GravityAligned);
             Execute(path, "UPDATE MapPoint_main SET mbBad=1;");

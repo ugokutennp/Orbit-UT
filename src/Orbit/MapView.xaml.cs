@@ -24,6 +24,7 @@ public sealed partial class MapView : UserControl
     private MapColors _colors;
     private (int Low, int Medium, int High) _counts;
     private MapGeometry? _data;
+    internal MapGeometry? Geometry => _data;
     private (Vector3 World, int Observations)? _selection;
     private bool _dragged, _pan, _queued;
     private uint? _pointer;

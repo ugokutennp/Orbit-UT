@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Orbit.Core;
-using Windows.Storage.Pickers;
+using Microsoft.Windows.Storage.Pickers;
 
 namespace Orbit;
 
@@ -29,9 +29,7 @@ public sealed partial class MainWindow
         if (_demo && !_demoLoaded)
         {
             _demoLoaded = true;
-            Viewer.Show(Demo.Map());
-            SourceLabel.Text = "Sample room · Simulated data";
-            ClearButton.IsEnabled = true;
+            ShowMap(Demo.Map(), "Sample room · Simulated data");
         }
         _ = RefreshPcAsync();
     }
@@ -55,6 +53,61 @@ public sealed partial class MainWindow
         await ImportAsync(true);
     }
 
+    private void ShowMap(MapGeometry? map, string description)
+    {
+        Viewer.Show(map);
+        SourceLabel.Text = description;
+        ClearButton.IsEnabled = SaveMapButton.IsEnabled = Viewer.Geometry != null;
+    }
+
+    private async void SaveMap(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _closed || _inDialog || Viewer.Geometry is not { } map) return;
+        string? path;
+        _inDialog = true;
+        try
+        {
+            var picker = new FileSavePicker(AppWindow.Id)
+            {
+                Title = "Save map",
+                SuggestedFileName = $"Orbit-Map-{DateTime.Now:yyyy-MM-dd-HHmmss}",
+                DefaultFileExtension = MapSnapshot.Extension,
+                ShowOverwritePrompt = true
+            };
+            picker.FileTypeChoices.Add("Orbit UT map", [MapSnapshot.Extension]);
+            path = (await picker.PickSaveFileAsync())?.Path;
+        }
+        catch (Exception)
+        {
+            if (!_closed) Notify("Could not open the save dialog.");
+            return;
+        }
+        finally { _inDialog = false; }
+        if (_closed || string.IsNullOrWhiteSpace(path)) return;
+
+        // This uses the full in-memory geometry. There is no device transfer
+        // and no reason to interrupt the OSC feed while writing a local file.
+        _busy = true;
+        SetButtons();
+        Banner.IsOpen = false;
+        try
+        {
+            await Task.Run(() => MapSnapshot.Save(path, map));
+            if (!_closed)
+                Notify($"Saved {Path.GetFileName(path)}. Open it again from More → Open local map.", InfoBarSeverity.Success);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed) Notify(error is InvalidDataException ? error.Message :
+                "Could not save the map. Choose a writable folder and use the .orbitmap extension.");
+        }
+        finally
+        {
+            _busy = false;
+            if (!_closed) SetButtons();
+        }
+    }
+
     private async void OpenFile(object sender, RoutedEventArgs e)
     {
         if (_busy || _closed || _inDialog) return;
@@ -62,8 +115,8 @@ public sealed partial class MainWindow
         _inDialog = true;
         try
         {
-            var picker = new FileOpenPicker();
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, _hwnd);
+            var picker = new FileOpenPicker(AppWindow.Id) { Title = "Open local map" };
+            picker.FileTypeFilter.Add(MapSnapshot.Extension);
             picker.FileTypeFilter.Add(".tgz");
             picker.FileTypeFilter.Add(".db");
             path = (await picker.PickSingleFileAsync())?.Path;
@@ -103,10 +156,10 @@ public sealed partial class MainWindow
                 : await UsbMapReader.ReadAsync(fresh,Decode,progress,token);
             token.ThrowIfCancellationRequested();
             if (_closed) return;
-            Viewer.Show(result.Map);
-            string date = result.Modified is { } m ? $"  ·  {m.ToLocalTime():yyyy-MM-dd HH:mm}" : "";
-            SourceLabel.Text = (file != null ? "Local file modified" : "USB report") + date + "  ·  Snapshot held in memory";
-            ClearButton.IsEnabled = true;
+            string date = result.Modified is { } m ? $" {m.ToLocalTime():yyyy-MM-dd HH:mm}" : "";
+            bool snapshot = file != null && Path.GetExtension(file).Equals(MapSnapshot.Extension, StringComparison.OrdinalIgnoreCase);
+            ShowMap(result.Map, snapshot ? $"{Path.GetFileName(file)}  ·  Modified{date}" :
+                (file != null ? "Local file modified" : "USB report") + date + "  ·  Use More → Save map to keep a copy.");
             _ = RefreshPcAsync();
         }
         catch (OperationCanceledException)
@@ -116,7 +169,7 @@ public sealed partial class MainWindow
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             if (!_closed) Notify(error is InvalidDataException or InvalidOperationException or TimeoutException or NotSupportedException
-                ? error.Message : "Could not read this map. Check the connection or select a complete HTC report.");
+                ? error.Message : "Could not read this map. Check the connection or choose another map file.");
         }
         finally
         {
@@ -141,10 +194,9 @@ public sealed partial class MainWindow
 
     private void ForgetMap(object sender, RoutedEventArgs e)
     {
-        if (_busy) return;
-        Viewer.Show(null);
-        SourceLabel.Text = "Scan USB reads a saved report. For a new snapshot, use More.";
-        ClearButton.IsEnabled = false;
+        if (_busy || _inDialog) return;
+        Banner.IsOpen = false;
+        ShowMap(null, "Scan USB reads a saved report. For a new snapshot, use More.");
     }
 
     private async void OnReloadPc(object sender, RoutedEventArgs e) => await RefreshPcAsync();

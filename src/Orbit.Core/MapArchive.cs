@@ -11,9 +11,11 @@ public sealed record MapCamera(float X, float Y, float Z);
 public sealed record MapGeometry(MapPoint[] Points, MapCamera[] Cameras, bool GravityAligned,
     Vector3 Right = default, Vector3 Up = default, Vector3 Back = default);
 
-/// <summary>Local, read-only import of the geometry database in an HTC map diagnostic.</summary>
+/// <summary>Read local Orbit snapshots and geometry from HTC map diagnostics.</summary>
 public static class MapArchive
 {
+    internal const int MaxPoints = 250_000;
+    internal const int MaxCameras = 50_000;
     private const int MaxDatabase = 256 * 1024 * 1024;
     private const string InvalidMap = "This file does not contain a supported VIVE tracking map.";
     private const string TooLarge = "This tracking map exceeds the viewer's size limit.";
@@ -23,6 +25,8 @@ public static class MapArchive
         token.ThrowIfCancellationRequested();
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             64 * 1024, FileOptions.SequentialScan);
+        if (Path.GetExtension(path).Equals(MapSnapshot.Extension, StringComparison.OrdinalIgnoreCase))
+            return MapSnapshot.Read(file, token);
         if (file.Length > 1024L * 1024 * 1024) throw new InvalidDataException(TooLarge);
         byte[] bytes;
         try
@@ -185,7 +189,7 @@ public static class MapArchive
             WHERE p.mbBad=0 AND w.name='mWorldPos' AND w.type=5 AND w.rows*w.cols=3 AND length(w.data)=12
             """, row =>
         {
-            if (points.Count == 250_000) throw new InvalidDataException(TooLarge);
+            if (points.Count == MaxPoints) throw new InvalidDataException(TooLarge);
             Vector3 p = Project(Vector(row));
             long obs = sqlite3_column_int64(row, 1);
             if (Finite(p) && obs is >= 0 and <= int.MaxValue)
@@ -201,7 +205,7 @@ public static class MapArchive
             WHERE k.mbBad=0 AND p.name='mTcw_0' AND length(p.data)=28
             """, row =>
         {
-            if (cameras.Count == 50_000) throw new InvalidDataException(TooLarge);
+            if (cameras.Count == MaxCameras) throw new InvalidDataException(TooLarge);
             Marshal.Copy(Blob(row, 28), pose, 0, pose.Length);
             var rotation = new Quaternion(pose[0], pose[1], pose[2], pose[3]);
             if (rotation.LengthSquared() is not (> .5f and < 1.5f)) return;

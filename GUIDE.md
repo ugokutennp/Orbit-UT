@@ -95,11 +95,14 @@ Check the current master tracker and synchronization status here. HTC's server c
 ### Inspect a saved map
 
 - **Scan USB** reads an existing diagnostic report from one powered tracker connected by a USB data cable. The report may predate the current map.
-- **More → Open local map** opens a saved `.tgz` report or a single `map_<number>.db` file. If a report contains several maps, open the individual database you want.
+- **More → Save map…** saves the displayed map as an `.orbitmap` file. Choose a location and a name. The suggested name includes the save date and time. This action needs no USB connection and runs no diagnostics.
+- **More → Open local map…** opens an Orbit UT snapshot, an HTC `.tgz` report or a single `map_<number>.db` file. If a report contains several maps, open the individual database you want.
 - **More → Create fresh report** asks for confirmation before starting HTC diagnostics. This can interrupt tracking, replace an earlier report and change debug logging. It can take several minutes. **Cancel** stops Orbit UT from waiting, but the tracker may continue generating the report.
 
+The snapshot preserves all loaded landmarks, their observation counts, camera positions and gravity alignment, even when the viewer draws only a subset. It excludes images, device identifiers, logs, PC scan scores and live poses. Orbit UT opens these files for viewing only. They cannot restore a map to a tracker. **Clear view** leaves saved files intact.
+
 > [!CAUTION]
-> Reports can contain room images and device identifiers. Keep reports, maps, logs, settings and serial numbers out of public bug reports.
+> Snapshots can reveal room layout. HTC reports may also contain room images and device identifiers. Keep both out of public bug reports.
 
 Orbit UT uses HTC's copy of ADB to make a temporary copy on the PC. It reads landmarks, keyframes and gravity using `System.Formats.Tar` and Windows `winsqlite3`. It skips image databases and deletes the temporary copy after processing. **More → Clear view** or exiting Orbit UT releases the point cloud from memory.
 

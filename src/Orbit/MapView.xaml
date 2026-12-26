@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Visibility="Collapsed">
     <StackPanel Spacing="10">
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-            <TextBlock Text="Saved map" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="Map preview" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             <Button Grid.Column="1" Content="Top" Click="Top" ToolTipService.ToolTip="Look down from above"/>
             <Button Grid.Column="2" Content="Fit" Click="Reset" ToolTipService.ToolTip="Recenter and fit the view"/>
         </Grid>

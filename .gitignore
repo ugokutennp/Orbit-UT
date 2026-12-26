@@ -13,6 +13,7 @@ settings.json
 *.sqlite*
 *.zip
 *.tgz
+*.orbitmap
 *.tar
 *.bak
 *.dmp

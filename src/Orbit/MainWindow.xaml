@@ -110,7 +110,11 @@
                                 <DropDownButton.Flyout>
                                     <MenuFlyout>
                                         <MenuFlyoutItem x:Name="FreshButton" Text="Create fresh report" Click="CreateReport"/>
+                                        <MenuFlyoutSeparator/>
                                         <MenuFlyoutItem Text="Open local map…" Click="OpenFile"/>
+                                        <MenuFlyoutItem x:Name="SaveMapButton" Text="Save map…" Click="SaveMap" IsEnabled="False"
+                                            ToolTipService.ToolTip="Save all landmarks and camera positions without images, device IDs or logs"/>
+                                        <MenuFlyoutSeparator/>
                                         <MenuFlyoutItem x:Name="ClearButton" Text="Clear view" Click="ForgetMap" IsEnabled="False"/>
                                     </MenuFlyout>
                                 </DropDownButton.Flyout>

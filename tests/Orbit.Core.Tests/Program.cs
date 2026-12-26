@@ -405,12 +405,13 @@ int shutdownChecks = ShutdownTests.Run();
 int slotChecks = PairingSlotTests.Run();
 int setupChecks = MapSetupTests.Run();
 MapArchiveTests.Run();
+MapSnapshotTests.Run();
 UsbMapTests.Run();
 PcMapTests.Run();
 PoseFeedTests.Run();
 TrackerMeshTests.Run();
 OscSenderTests.Run();
-Console.WriteLine("Passed 6 additional suites for geometry, USB, PC analysis, live poses, tracker meshes and OSC.");
+Console.WriteLine("Passed 7 additional suites for geometry, map snapshots, USB, PC analysis, live poses, tracker meshes and OSC.");
 Console.WriteLine($"Passed {tests.Length + deviceChecks + pairingChecks + configChecks + shutdownChecks + slotChecks + setupChecks} tests ({tests.Length} monitoring, {deviceChecks} controls, {pairingChecks} pairing, {configChecks} settings, {shutdownChecks} shutdown, {slotChecks} pairing display, {setupChecks} map setup)");
 
 static void Check(bool condition)

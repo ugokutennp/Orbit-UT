@@ -5,7 +5,7 @@ Orbit Latest opens the newest complete Windows x64 release of Orbit UT on your P
 ## Set up the launcher
 
 1. Place `OrbitLatest.exe` in a folder you control.
-2. Extract each release ZIP into that folder. Keep the versioned folder name so the launcher can find the executable, for example `Orbit-UT-0.5.2-win-x64\Orbit.exe`.
+2. Extract each release ZIP into that folder. Keep the versioned folder name so the launcher can find the executable, for example `Orbit-UT-0.5.3-win-x64\Orbit.exe`.
 3. Run `OrbitLatest.exe`. If Orbit UT is already running, the launcher brings its window to the front. After an update, the new version opens the next time you start Orbit UT.
 
 To include another release folder, create `Releases.txt` next to `OrbitLatest.exe`. Put the absolute path to the folder containing the versioned releases on a single line. Use a trusted folder on a fixed local drive.

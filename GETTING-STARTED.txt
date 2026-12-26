@@ -1,4 +1,4 @@
-Orbit UT 0.5.2  |  Windows x64  |  Unofficial preview
+Orbit UT 0.5.3  |  Windows x64  |  Unofficial preview
 
 BEFORE YOU CLOSE THE WINDOW
 
@@ -119,15 +119,22 @@ master and sync status on this page. Live uses a separate coordinate space.
 
 To inspect a saved map, connect one powered tracker with a USB data cable
 and select Scan USB. This reads an existing diagnostic report, which may
-predate your current map. More > Open local map opens a saved .tgz report
-or an individual map_<number>.db database.
+predate your current map. More > Open local map opens an Orbit UT .orbitmap
+snapshot, a saved .tgz report or an individual map_<number>.db database.
+
+With a map displayed, choose More > Save map to keep a local .orbitmap file.
+Reopen it without a tracker. It preserves all landmarks, observation counts,
+camera positions and gravity alignment. Images, logs, device IDs and PC scan
+scores are excluded. Snapshots are for viewing only and cannot be restored
+to trackers. Clear view leaves the saved file intact.
 
 More > Create fresh report starts HTC diagnostics after confirmation.
 This can take several minutes, interrupt tracking, change debug logging and
 replace an earlier report. Cancel stops Orbit UT from waiting. The tracker
 may keep generating the report. Use an existing report to avoid these changes.
 
-Keep reports and maps private. They may contain room images and device IDs.
+Keep maps private. They reveal room layout. HTC reports may also contain
+room images and device IDs.
 Orbit UT skips the image databases, removes its temporary USB copy after
 processing and keeps the point cloud in memory until More > Clear view or exit.
 
