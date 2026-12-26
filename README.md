@@ -4,7 +4,7 @@
 
 Check battery levels, locate a tracker by flashing its LED, and view live poses from up to five VIVE Ultimate Trackers. Orbit UT runs on Windows 11 x64 and uses HTC’s installed tracker service. You can leave VIVE Hub closed.
 
-**[Download for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.0/Orbit-UT-0.5.0-win-x64.zip)** · [Release notes and checksums](https://github.com/ugokutennp/Orbit-UT/releases) · [User guide](GUIDE.md) · [Build from source](GUIDE.md#build-from-source)
+**[Download for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.1/Orbit-UT-0.5.1-win-x64.zip)** · [Release notes and checksums](https://github.com/ugokutennp/Orbit-UT/releases) · [User guide](GUIDE.md) · [Build from source](GUIDE.md#build-from-source)
 
 > [!IMPORTANT]
 > **Exiting Orbit UT powers off all connected trackers.** Minimize the window to keep tracking. To hide it when you press ×, enable **Minimize to the system tray on close** in Settings and save. Click the tray icon to reopen the window, or right-click it to open or exit.
@@ -24,7 +24,7 @@ Want to explore without hardware? Run `Orbit.exe --demo` for a simulated session
 | --- | --- |
 | **Trackers** | Battery, connection and tracking status, LED identification, individual and group power controls |
 | **Live** | Real-time 3D poses at physical scale, a top view, and a floor reference you can set with one tracker |
-| **OSC** | Optional VRChat tracker output to this PC or a device on your local network |
+| **OSC** | Send poses in VRChat’s tracker format to a local app or another device on your network |
 | **Pairing** | Registered trackers, available slots and experimental pairing |
 | **Tracking map** | Map synchronization, current master, saved USB point clouds, PC scan quality and access to HTC’s map setup |
 | **Settings** | Theme, acrylic, tray behavior, tracker server startup, power frequency and auto sleep |
@@ -40,6 +40,8 @@ The reference survives camera changes, tab switches and minimization. It clears 
 Enable OSC in VRChat. In **OSC**, leave the destination at `127.0.0.1:9000` for this PC, then select **Start sending**. Output continues while minimized and stops when you select **Stop sending** or exit. The next launch starts with output off.
 
 Orbit UT reads poses directly from HTC’s service without starting OpenVR. It sends positions and rotations in [VRChat’s OSC tracker format](https://docs.vrchat.com/docs/osc-trackers). **Headset alignment is manual.** The floor reference adjusts height only. A mismatch in horizontal position or heading can still affect full-body tracking. See the [OSC guide](GUIDE.md#osc) for details.
+
+To test with another application, see [how to check reception without VRChat](GUIDE.md#check-reception-without-vrchat). The included Python example prints positions and rotations on your PC.
 
 ## Preview limitations and privacy
 

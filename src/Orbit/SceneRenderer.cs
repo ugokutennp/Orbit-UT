@@ -91,14 +91,14 @@ internal sealed class SceneRenderer : IDisposable
         MemoryMarshal.Cast<float, Vector4>(_buffer.AsSpan())[30+index]=color;
     }
 
-    internal bool Draw(in Matrix4x4 camera,Vector3 eye,float gridY,float step,int count)
+    internal bool Draw(in Matrix4x4 camera,Vector3 eye,float gridY,float step,int count,bool light)
     {
         if (_width==0 || !Matrix4x4.Invert(camera,out var inverse)) return false;
         Span<Matrix4x4> matrices=MemoryMarshal.Cast<float, Matrix4x4>(_buffer.AsSpan());
         matrices[0]=camera;
         matrices[1]=inverse;
         Span<Vector4> parameters=MemoryMarshal.Cast<float,Vector4>(_buffer.AsSpan());
-        parameters[28]=new Vector4(eye,1);
+        parameters[28]=new Vector4(eye,light ? 0f : 1f);
         parameters[29]=new Vector4(gridY,step,count,MarkerRadius);
         int result=SceneDraw(_scene,_buffer,(uint)count);
         Marshal.ThrowExceptionForHR(result);

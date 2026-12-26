@@ -3,7 +3,7 @@ cbuffer Scene : register(b0) {
     row_major float4x4 viewProjection;
     row_major float4x4 inverseVP;
     row_major float4x4 world[5];
-    float4 eye;
+    float4 eye;    // xyz camera position, w = 1 for dark, 0 for light
     float4 guide;  // reference Y, grid spacing, visible count, ring radius in metres
     float4 color[5];
 }
@@ -30,10 +30,13 @@ float4 RoomPS(Background b) : SV_TARGET {
     float2 ground=(eye.xyz+t*ray).xz;
     float2 uv=ground/guide.y;
     float falloff=saturate(-ray.y*5)*saturate(1-t/(guide.y*55));
-    float3 c=lerp(float3(.048,.068,.096),float3(.105,.145,.19),saturate(.5-b.ndc.y*.4));
-    float side=1-.15*dot(b.ndc,b.ndc);
+    bool light=eye.w<.5;
+    float3 sky=light ? float3(.981,.987,.995) : float3(.048,.068,.096);
+    float3 floorTint=light ? float3(.892,.923,.957) : float3(.105,.145,.19);
+    float3 c=lerp(sky,floorTint,saturate(.5-b.ndc.y*.4));
+    float side=1-(light ? .014 : .15)*dot(b.ndc,b.ndc);
     float grid=max(lines(uv)*.48,lines(uv/5)*.93);
-    c+=float3(.096,.139,.185)*grid*falloff;
+    c+=(light ? float3(-.235,-.208,-.166) : float3(.096,.139,.185))*grid*falloff;
     [unroll] for(int j=0;j<5;j++) {
         if(j>=guide.z) break;
         float2 delta=ground-world[j][3].xz;
@@ -41,8 +44,9 @@ float4 RoomPS(Background b) : SV_TARGET {
         float radius=min(guide.y*.42,guide.w);
         float ring=1-smoothstep(.0,max(fwidth(r)*1.25,.00005),abs(r-radius));
         float d=r/max(radius,.001);
-        c=lerp(c,color[j].rgb,.64*ring*falloff);
-        c+=color[j].rgb*exp(-2*d*d)*.17*falloff;
+        float glow=exp(-2*d*d)*falloff;
+        c=lerp(c,color[j].rgb,(light ? .88 : .64)*ring*falloff);
+        c+=(light ? (color[j].rgb-c)*.14 : color[j].rgb*.17)*glow;
     }
     return float4(c*side,1);
 }

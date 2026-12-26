@@ -174,9 +174,9 @@ public sealed partial class MainWindow
                     bool weakest = q[i]==min && min<max;
                     column.Children.Add(new TextBlock {Text=q[i].ToString(), HorizontalAlignment=HorizontalAlignment.Center,
                         FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
-                    var track = new Grid { Height=48, CornerRadius=new CornerRadius(3),Background=(Brush)Application.Current.Resources["ControlFillColorTertiaryBrush"] };
+                    var track = new Grid { Height=48, CornerRadius=new CornerRadius(3),Style=(Style)Application.Current.Resources["SectorTrack"] };
                     var bar = new Border { Height=48*q[i]/100d, VerticalAlignment=VerticalAlignment.Bottom, CornerRadius=new CornerRadius(3),
-                        Background=weakest ? Indicator(false) : (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"] };
+                        Style=(Style)Application.Current.Resources[weakest ? "SectorLow" : "SectorScore"] };
                     track.Children.Add(bar);
                     column.Children.Add(track);
                     column.Children.Add(new TextBlock { Text=$"S{i+1}",HorizontalAlignment=HorizontalAlignment.Center,Style=(Style)Application.Current.Resources["SecondaryCaption"] });

@@ -48,7 +48,7 @@ public sealed partial class TrackerRow : UserControl
         string serial = SerialFor(device, prefs.HideSerial);
         SerialSuffix.Text = serial == "" ? "" : $"…{serial}";
         SerialSuffix.Visibility = serial == "" ? Visibility.Collapsed : Visibility.Visible;
-        StatusLight.Fill = MainWindow.Indicator(device.Connected ? device.Tracking != false :
+        StatusLight.Style = MainWindow.Indicator(device.Connected ? device.Tracking != false :
             device.RadioConnected == true ? false : null);
         int? charge = device.Connected ? device.Battery : null;
         Battery.Text = (device.Connected && device.Charging ? "Charging " : "") +

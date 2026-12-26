@@ -36,7 +36,7 @@
                     <CheckBox x:Name="TrayBox" Content="Minimize to the system tray on close"/>
                     <CheckBox x:Name="SerialBox" Content="Show the last four characters of serial numbers"/>
                 </StackPanel>
-                <TextBlock Text="Orbit UT  0.5.0    ·    Unofficial companion for VIVE Ultimate Tracker" Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"/>
+                <TextBlock Text="Orbit UT  0.5.1    ·    Unofficial companion for VIVE Ultimate Tracker" Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"/>
             </StackPanel>
         </ScrollViewer>
         <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"

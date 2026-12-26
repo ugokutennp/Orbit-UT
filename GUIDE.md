@@ -59,6 +59,12 @@ Orbit UT can send positions and rotations directly to VRChat using Open Sound Co
 
 Sending continues across tabs and while minimized, including in the tray. It pauses during HTC map setup and map transfers. Select **Stop sending** to end the stream or change the destination. Exiting Orbit UT stops sending and issues a power-off command to every connected tracker.
 
+### Check reception without VRChat
+
+The optional [OSC monitor](tools/orbit_osc_watch.py) uses the Python 3.8+ standard library. Save the script and run `python orbit_osc_watch.py` from its folder. In Orbit UT, set **OSC** to `127.0.0.1` on port `9001` and select **Start sending** with at least one tracker tracking.
+
+The terminal shows the latest position in meters and rotation in degrees twice a second. The monitor listens only on this PC. It neither forwards poses nor controls hardware. Press **Ctrl+C** to close the monitor and **Stop sending** in Orbit UT to stop transmission. Restore port `9000` if you switch back to VRChat's default receiver.
+
 ### Tracker messages
 
 Each tracker uses its displayed number `N` (1–5). Orbit UT sends two messages per tracked device, each with three floating-point values in Unity coordinates.

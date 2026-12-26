@@ -18,6 +18,26 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
             </Style>
+            <!-- Resolve each brush on the element so an in-app theme override also
+                 reaches cached pairing tiles and programmatically created charts. -->
+            <Style x:Key="StatusActive" TargetType="Ellipse">
+                <Setter Property="Fill" Value="{ThemeResource SystemFillColorSuccessBrush}"/>
+            </Style>
+            <Style x:Key="StatusPending" TargetType="Ellipse">
+                <Setter Property="Fill" Value="{ThemeResource SystemFillColorCautionBrush}"/>
+            </Style>
+            <Style x:Key="StatusOffline" TargetType="Ellipse">
+                <Setter Property="Fill" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+            </Style>
+            <Style x:Key="SectorTrack" TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource ControlFillColorTertiaryBrush}"/>
+            </Style>
+            <Style x:Key="SectorScore" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+            </Style>
+            <Style x:Key="SectorLow" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorCautionBrush}"/>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

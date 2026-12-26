@@ -15,11 +15,19 @@ namespace Orbit;
 public sealed partial class LiveView : UserControl
 {
     private const float Fov = .73f;
-    private static readonly Vector4[] Colors =
+    // Labels and projected rings share a hue. Light surfaces need darker inks
+    // under the inverse (white) WinUI label foreground.
+    private static readonly Vector4[] DarkColors =
     [
         new(1,.82f,.31f,1),new(.31f,.90f,.82f,1),new(.55f,.77f,1,1),
         new(1,.57f,.42f,1),new(.81f,.69f,1,1)
     ];
+    private static readonly Vector4[] LightColors =
+    [
+        new(.52f,.34f,0,1),new(0,.42f,.37f,1),new(.09f,.35f,.62f,1),
+        new(.67f,.24f,.12f,1),new(.45f,.27f,.72f,1)
+    ];
+    private Vector4[] _colors=DarkColors;
     private static readonly Quaternion LocalModelTurn = new(1,0,0,0);
     private readonly Vector3[] _positions = new Vector3[5];
     private readonly Quaternion[] _orientations = new Quaternion[5];
@@ -36,7 +44,7 @@ public sealed partial class LiveView : UserControl
     private long _measure;
     private double _next;
     private string _reason = "";
-    private float _yaw, _elevation, _distance, _referenceY;
+    private float _yaw, _elevation, _distance, _framedDistance, _referenceY;
     private LiveFloor _floor;
     private Vector3 _center;
     private uint? _pointer;
@@ -50,22 +58,33 @@ public sealed partial class LiveView : UserControl
         _idle.IsRepeating=true;
         _idle.Tick+=(_,_)=>Tick();
         Surface.CompositionScaleChanged+=(_,_)=>_force=true;
+        var labelStyle=(Style)Resources["LiveTrackerLabel"];
         for(int i=0;i<5;i++)
         {
-            var c=Colors[i];
             var b=new Border
             {
                 Visibility=Visibility.Collapsed,
-                Background=new SolidColorBrush(Color.FromArgb(247,(byte)(c.X*255),(byte)(c.Y*255),(byte)(c.Z*255))),
+                Background=new SolidColorBrush(),
                 CornerRadius=new CornerRadius(5), Width=78,Height=23,
-                Child=new TextBlock { Text=$"Tracker {i+1}", FontSize=12,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,
-                    Foreground=new SolidColorBrush(Color.FromArgb(255,15,23,34)),
-                    VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center },
+                Child=new TextBlock { Text=$"Tracker {i+1}", Style=labelStyle },
                 RenderTransform=_moves[i]=new TranslateTransform()
             };
             Labels.Children.Add(_tags[i]=b);
         }
+        ActualThemeChanged+=(_,_)=>ApplyPalette();
         Unloaded+=(_,_)=>Stop();
+    }
+
+    private void ApplyPalette()
+    {
+        _colors=ActualTheme==ElementTheme.Light ? LightColors : DarkColors;
+        for (int i=0;i<_tags.Length;i++)
+        {
+            var c=_colors[i];
+            ((SolidColorBrush)_tags[i].Background).Color=Color.FromArgb(255,(byte)(c.X*255),(byte)(c.Y*255),(byte)(c.Z*255));
+        }
+        _force=true;
+        if (!_rendering && _renderer!=null) Tick();
     }
 
     internal async void Start(bool demo, Func<TrackerSnapshot?> state, Func<bool> paused, Func<PositionFrame?> sample)
@@ -76,7 +95,7 @@ public sealed partial class LiveView : UserControl
         _sample=sample;
         _paused=paused;
         _demo=demo;
-        _force=true;
+        ApplyPalette();
         _manual=false;
         _visible=_session=_fps=0;
         Empty.Visibility=Visibility.Visible;
@@ -282,7 +301,7 @@ public sealed partial class LiveView : UserControl
             radius=MathF.Max(radius,Vector3.Distance(_center,_positions[i]));
         // Reframing only moves the automatic grid. A captured floor stays fixed.
         _referenceY=n==0 ? -.2f : minY-Math.Clamp(radius*.4f,.115f,.26f);
-        _distance=Math.Clamp(.55f+radius*3.1f,.55f,100f);
+        _distance=_framedDistance=Math.Clamp(.55f+radius*3.1f,.55f,100f);
         _yaw=.32f;
         _elevation=.51f;
         _force=true;
@@ -297,7 +316,7 @@ public sealed partial class LiveView : UserControl
             Matrix4x4.CreatePerspectiveFieldOfView(Fov,width/height,.005f,300);
         // Keep the origin fixed while moving. Only pull back when a tracker
         // approaches the edge. Dragging or zooming gives the user full control.
-        if (!_manual && _visible!=0)
+        if (!_manual && _visible!=0 && width>=128 && height>=96)
         {
             float extra=0;
             for (int i=0;i<5;i++) if ((_visible&(1<<i))!=0)
@@ -327,7 +346,7 @@ public sealed partial class LiveView : UserControl
             // Both the HTC mesh and the tracking coordinates are in metres.
             var matrix=Matrix4x4.CreateFromQuaternion(rotation);
             matrix.Translation=p;
-            _renderer!.Instance(count++,matrix,Colors[k]);
+            _renderer!.Instance(count++,matrix,_colors[k]);
             Vector4 clip=Vector4.Transform(new Vector4(p,1),camera);
             if(clip.W<=.005f || Math.Abs(clip.X)>clip.W || Math.Abs(clip.Y)>clip.W)
             { label.Visibility=Visibility.Collapsed;continue; }
@@ -343,7 +362,7 @@ public sealed partial class LiveView : UserControl
             _moves[k].X=corner.X;
             _moves[k].Y=corner.Y;
         }
-        bool presented=_renderer!.Draw(camera,eye,_floor.GridHeight(_referenceY),step,count);
+        bool presented=_renderer!.Draw(camera,eye,_floor.GridHeight(_referenceY),step,count,ActualTheme==ElementTheme.Light);
         if(!presented) return;
         _presented++;
         var elapsed=Stopwatch.GetElapsedTime(_measure).TotalSeconds;
@@ -365,7 +384,13 @@ public sealed partial class LiveView : UserControl
 
     private Vector3 Forward() => new(MathF.Sin(_yaw)*MathF.Cos(_elevation), MathF.Sin(_elevation),
         MathF.Cos(_yaw)*MathF.Cos(_elevation));
-    private void AreaSizeChanged(object sender, SizeChangedEventArgs e) => _force=true;
+    private void SurfaceSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        // A transient narrow panel during layout must not permanently pull the camera back.
+        // Recompute automatic framing from the original fit without moving the origin.
+        if (!_manual && _framedDistance>0) _distance=_framedDistance;
+        _force=true;
+    }
     private void Top(object sender, RoutedEventArgs e) { _yaw=0;_elevation=MathF.PI/2-.001f; _manual=_force=true; }
     private void Fit(object sender, RoutedEventArgs e) => Reset();
     private void StartDrag(object sender,PointerRoutedEventArgs e)

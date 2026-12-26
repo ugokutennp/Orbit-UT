@@ -4,6 +4,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Orbit.Core;
 using Windows.Foundation;
@@ -13,6 +14,15 @@ namespace Orbit;
 
 public sealed partial class MapView : UserControl
 {
+    // The bitmap and the observation bars share one palette. Use deeper inks
+    // on a light surface so even single-pixel features stand out against the grid.
+    private readonly record struct MapColors(int Surface, int MinorGrid, int MajorGrid,
+        int Low, int Medium, int High, int Keyframe, int Selection);
+    private static readonly MapColors Light = new(0xF8FAFD, 0xE6EBF1, 0xCED9E5,
+        0x436CA5, 0x007864, 0xA56100, 0x7B32BC, 0x182637);
+    private static readonly MapColors Dark = new(0x121A24, 0x1E2B3A, 0x293B50,
+        0x7097C5, 0x36CFBD, 0xFEC566, 0xE5CBFF, 0xFFFFFF);
+    private MapColors _colors;
     private MapGeometry? _data;
     private (Vector3 World, int Observations)? _selection;
     private bool _dragged, _pan, _queued;
@@ -30,7 +40,21 @@ public sealed partial class MapView : UserControl
     public MapView()
     {
         InitializeComponent();
-        Loaded += (_, _) => Schedule();
+        Loaded += (_, _) => ApplyPalette();
+        ActualThemeChanged += (_, _) => ApplyPalette();
+    }
+
+    private void ApplyPalette()
+    {
+        _colors = ActualTheme == ElementTheme.Dark ? Dark : Light;
+        MapSurface.Background = BrushFor(_colors.Surface);
+        LowBand.Background = BrushFor(_colors.Low);
+        MidBand.Background = BrushFor(_colors.Medium);
+        HighBand.Background = BrushFor(_colors.High);
+        Schedule();
+
+        static SolidColorBrush BrushFor(int rgb) => new(Windows.UI.Color.FromArgb(
+            255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
     }
 
     internal void Show(MapGeometry? map)
@@ -219,7 +243,8 @@ public sealed partial class MapView : UserControl
             _pixels=new int[w*h];
             Plane.Source=_bitmap;
         }
-        Array.Fill(_pixels,unchecked((int)0xFF121A24));
+        // Empty pixels reveal the theme-aware surface behind the image.
+        Array.Clear(_pixels);
         _targets.Clear();
         (_sy,_cy)=MathF.SinCos(_yaw);
         (_st,_ct)=MathF.SinCos(_tilt);
@@ -232,7 +257,7 @@ public sealed partial class MapView : UserControl
         float y=_center.Y - _range*.36f;
         for(int i=-k;i<=k;i++)
         {
-            int c=i%5==0?0x293B50:0x1E2B3A;
+            int c=i%5==0 ? _colors.MajorGrid : _colors.MinorGrid;
             Line(Screen(new(cx+i*spacing,y,cz-k*spacing)),Screen(new(cx+i*spacing,y,cz+k*spacing)),c);
             Line(Screen(new(cx-k*spacing,y,cz+i*spacing)),Screen(new(cx+k*spacing,y,cz+i*spacing)),c);
         }
@@ -243,15 +268,17 @@ public sealed partial class MapView : UserControl
             var v = new Vector3(p.X, p.Y, p.Z);
             var pos = Screen(v);
             if (pos.X < 0 || pos.Y < 0 || pos.X >= w || pos.Y >= h) continue;
-            var color = p.Observations switch { <= 2 => 0x7097C5, < 6 => 0x36CFBD, _ => 0xFEC566 };
+            int color = p.Observations switch { <= 2 => _colors.Low, < 6 => _colors.Medium, _ => _colors.High };
             Dot(pos, color, map.Points.Length > 4000 || p.Observations <= 2 ? 1 : 2);
             _targets.Add((pos, v, p.Observations));
         }
         if (Frames.IsChecked == true)
-            foreach (var f in map.Cameras) Dot(Screen(new(f.X, f.Y, f.Z)), 0xE5CBFF, 4, true);
+            foreach (var f in map.Cameras) Dot(Screen(new(f.X, f.Y, f.Z)), _colors.Keyframe, 4, true);
         if (_selection is { } picked)
         {
-            Dot(Screen(picked.World), 0xFFFFFF, 7, true);
+            var at = Screen(picked.World);
+            Dot(at, _colors.Surface, 8, true);
+            Dot(at, _colors.Selection, 7, true);
             Caption.Text = picked.Observations == 1 ? "Selected landmark   ·   1 observation" :
                 $"Selected landmark   ·   {picked.Observations:N0} observations";
         }

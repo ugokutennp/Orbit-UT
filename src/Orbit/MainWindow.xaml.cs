@@ -22,7 +22,6 @@ public sealed partial class MainWindow : Window
     private TrackerSnapshot? _last;
     private TrayIcon? _tray;
     private bool _reading, _busy, _closed, _inDialog, _hidden, _exiting, _hub, _mapping, _setupInstalled;
-    private static bool _dark;
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
@@ -221,34 +220,57 @@ public sealed partial class MainWindow : Window
 
     private void ColorsChanged()
     {
-        _dark = Root.ActualTheme == ElementTheme.Dark;
+        bool dark = Root.ActualTheme == ElementTheme.Dark;
         bool highContrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
-        Root.Background = _prefs.Acrylic && !highContrast ? null :
-            new SolidColorBrush(highContrast ? new Windows.UI.ViewManagement.UISettings().GetColorValue(
-                Windows.UI.ViewManagement.UIColorType.Background) :
-                _dark ? Color.FromArgb(255,32,32,32) : Color.FromArgb(255,243,243,243));
+        var system = new Windows.UI.ViewManagement.UISettings();
+        Color background = highContrast ? system.GetColorValue(Windows.UI.ViewManagement.UIColorType.Background) :
+            dark ? Color.FromArgb(255,32,32,32) : Color.FromArgb(255,243,243,243);
+        Color foreground = highContrast ? system.GetColorValue(Windows.UI.ViewManagement.UIColorType.Foreground) :
+            dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+        Root.Background = _prefs.Acrylic && !highContrast
+            ? AcrylicTint(dark) : new SolidColorBrush(background);
         var bar = AppWindow.TitleBar;
         bar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
         bar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
-        bar.ButtonForegroundColor = _dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
-        bar.ButtonHoverForegroundColor = bar.ButtonForegroundColor;
-        bar.ButtonHoverBackgroundColor = _dark ? Color.FromArgb(28,255,255,255) : Color.FromArgb(19,0,0,0);
+        bar.ButtonForegroundColor = bar.ButtonHoverForegroundColor = bar.ButtonPressedForegroundColor = foreground;
+        bar.ButtonInactiveForegroundColor = highContrast ? foreground :
+            dark ? Color.FromArgb(255,184,184,184) : Color.FromArgb(255,96,96,96);
+        bar.ButtonHoverBackgroundColor = highContrast ? background :
+            dark ? Color.FromArgb(28,255,255,255) : Color.FromArgb(19,0,0,0);
+        bar.ButtonPressedBackgroundColor = highContrast ? background :
+            dark ? Color.FromArgb(42,255,255,255) : Color.FromArgb(32,0,0,0);
         if (_last != null) Paint(_last);
     }
 
-    internal static Brush Indicator(bool? state)
+    // A translucent wash over desktop acrylic. Only the window surface is
+    // tinted. Cards, text and controls retain their WinUI theme resources.
+    private static LinearGradientBrush AcrylicTint(bool dark)
     {
-        if (new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)
-            return new SolidColorBrush(new Windows.UI.ViewManagement.UISettings()
-                .GetColorValue(Windows.UI.ViewManagement.UIColorType.Foreground));
-        var hex = state switch
+        var wash = new LinearGradientBrush
         {
-            true => _dark ? 0x6CCB5F : 0x0F7B0F,
-            false => _dark ? 0xFCE100 : 0x9D5D00,
-            null => _dark ? 0x999999 : 0x727272
+            StartPoint = new Windows.Foundation.Point(0.03, 0.14),
+            EndPoint = new Windows.Foundation.Point(0.93, 0.92)
         };
-        return new SolidColorBrush(Color.FromArgb(255, (byte)(hex >> 16), (byte)(hex >> 8), (byte)hex));
+        void Add(double offset, Color color) => wash.GradientStops.Add(
+            new GradientStop { Offset = offset, Color = color });
+        if (dark)
+        {
+            Add(0, Color.FromArgb(76, 25, 65, 124));
+            Add(.38, Color.FromArgb(52, 25, 39, 67));
+            Add(.70, Color.FromArgb(50, 78, 56, 123));
+            Add(1, Color.FromArgb(62, 31, 52, 96));
+        }
+        else
+        {
+            Add(0, Color.FromArgb(76, 217, 234, 255));
+            Add(.48, Color.FromArgb(62, 250, 251, 255));
+            Add(1, Color.FromArgb(60, 235, 229, 255));
+        }
+        return wash;
     }
+
+    internal static Style Indicator(bool? state) => (Style)Application.Current.Resources[
+        state switch { true => "StatusActive", false => "StatusPending", null => "StatusOffline" }];
 
     private async Task RefreshAsync()
     {
@@ -291,7 +313,7 @@ public sealed partial class MainWindow : Window
                 _rows.Clear();
                 Count.Text = "—";
                 ServerState.Text = DongleState.Text = "Unknown";
-                ServerLight.Fill = DongleLight.Fill = Indicator(null);
+                ServerLight.Style = DongleLight.Style = Indicator(null);
                 Warning.Text = "Couldn't read the device status. Orbit UT will try again automatically.";
                 Warning.Visibility = Visibility.Visible;
                 MasterStatus.Text = "Unknown";
@@ -314,9 +336,9 @@ public sealed partial class MainWindow : Window
         Count.Text = data.ServerRunning ? $"{online} of {data.Trackers.Count} connected" : $"{data.Trackers.Count} paired";
         ServerState.Text = !data.ServerRunning ? "Stopped" :
             _hub || data.HubRunning ? "Hub detected" : _runtime.OwnsServer || _demo ? "Standalone" : "External server";
-        ServerLight.Fill = Indicator(data.ServerRunning ? true : null);
+        ServerLight.Style = Indicator(data.ServerRunning ? true : null);
         DongleState.Text = data.DongleConnected switch { true => "Connected", false => "Disconnected", null => "Unknown" };
-        DongleLight.Fill = Indicator(data.DongleConnected);
+        DongleLight.Style = Indicator(data.DongleConnected);
         while (_rows.Count > data.Trackers.Count)
         {
             var item = _rows[^1];

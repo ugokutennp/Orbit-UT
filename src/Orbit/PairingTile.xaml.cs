@@ -38,7 +38,7 @@ public sealed partial class PairingTile : UserControl
         {
             Status.Text = t.Connected ? "Connected" : !running ? "Paired"
                 : t.RadioConnected == true ? "Linked" : "Offline";
-            Light.Fill = MainWindow.Indicator(t.Connected ? true : t.RadioConnected == true ? false : null);
+            Light.Style = MainWindow.Indicator(t.Connected ? true : t.RadioConnected == true ? false : null);
             string battery = t.Connected && t.Battery is int level ? $"{level}%" : "";
             Info.Text = added ? "Just paired" : battery;
             string identity = serial == "" ? "" : $", serial ending in {serial}";
@@ -47,7 +47,6 @@ public sealed partial class PairingTile : UserControl
             AutomationProperties.SetName(Details, description);
             ToolTipService.SetToolTip(Details, $"View details for {Label.Text}");
         }
-        Status.Opacity = t?.Connected == true || searching ? 1 : 0.78;
     }
 
     private void OpenDetails(object sender, RoutedEventArgs e)

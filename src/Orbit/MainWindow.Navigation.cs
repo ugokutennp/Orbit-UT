@@ -224,7 +224,7 @@ public sealed partial class MainWindow
             row.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse
             {
                 Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center,
-                Fill = Indicator(!device.Connected ? null : device.MapLabel is "Ready" or "Synced")
+                Style = Indicator(!device.Connected ? null : device.MapLabel is "Ready" or "Synced")
             });
             var name = new TextBlock
             {

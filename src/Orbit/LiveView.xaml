@@ -1,6 +1,24 @@
 <UserControl x:Class="Orbit.LiveView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="LiveBadge" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}"/>
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Margin" Value="12"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+        <Style x:Key="LiveTrackerLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorInverseBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto" Padding="24,20,24,18" RowSpacing="14">
         <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
             <TextBlock Text="Live" Style="{StaticResource TitleTextBlockStyle}"/>
@@ -9,20 +27,20 @@
             <Button Grid.Column="2" Content="Top" Click="Top" ToolTipService.ToolTip="Look down from above"/>
             <Button Grid.Column="3" Content="Fit all" Click="Fit" ToolTipService.ToolTip="Frame all tracked devices"/>
         </Grid>
-        <Border Grid.Row="1" Background="#111926" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" CornerRadius="8">
-            <Grid x:Name="Area" Background="Transparent" IsTabStop="True" SizeChanged="AreaSizeChanged"
+        <Border Grid.Row="1" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" CornerRadius="8">
+            <Grid x:Name="Area" Background="Transparent" IsTabStop="True"
                 AutomationProperties.Name="Tracker positions. Drag to orbit. Right-drag to pan. Scroll to zoom. Arrow keys rotate. Home fits all."
                 PointerPressed="StartDrag" PointerMoved="Drag" PointerReleased="EndDrag"
                 PointerCanceled="CaptureLost" PointerCaptureLost="CaptureLost" PointerWheelChanged="Zoom" KeyDown="Keys">
-                <SwapChainPanel x:Name="Surface" IsHitTestVisible="False"/>
+                <SwapChainPanel x:Name="Surface" IsHitTestVisible="False" SizeChanged="SurfaceSizeChanged"/>
                 <Canvas x:Name="Labels" IsHitTestVisible="False"/>
-                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#C918222F" Padding="10,5" CornerRadius="5" Margin="12" IsHitTestVisible="False">
-                    <TextBlock x:Name="Counter" Text="Starting…" Foreground="#E8F1FA" FontSize="12"/>
+                <Border Style="{StaticResource LiveBadge}" VerticalAlignment="Top">
+                    <TextBlock x:Name="Counter" Text="Starting…" Foreground="{ThemeResource TextFillColorPrimaryBrush}" FontSize="12"/>
                 </Border>
                 <TextBlock x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="28" MaxWidth="360"
-                    TextAlignment="Center" Foreground="#E0EAF4" TextWrapping="Wrap" Text="Loading tracker model…"/>
-                <Border x:Name="GridInfo" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="#C918222F" Padding="10,5" CornerRadius="5" Margin="12" IsHitTestVisible="False">
-                    <TextBlock x:Name="GridText" Foreground="#CCD9E7" FontSize="12" TextWrapping="Wrap"/>
+                    TextAlignment="Center" Foreground="{ThemeResource TextFillColorPrimaryBrush}" TextWrapping="Wrap" Text="Loading tracker model…"/>
+                <Border x:Name="GridInfo" Style="{StaticResource LiveBadge}" VerticalAlignment="Bottom">
+                    <TextBlock x:Name="GridText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
                 </Border>
             </Grid>
         </Border>
