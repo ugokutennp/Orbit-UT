@@ -10,6 +10,10 @@ public sealed partial class SettingsPage : UserControl
     private Preferences? _prefs;
     private TrackerConfig? _config;
     private bool _demo;
+    private readonly SteamVrStartup _startup = new();
+    private enum StartupAction { Read, Register, Remove }
+    private StartupAction? _startupAction;
+    internal bool ChangingStartup => _startupAction is StartupAction.Register or StartupAction.Remove;
     internal event Action? Saved;
 
     public SettingsPage() => InitializeComponent();
@@ -26,6 +30,7 @@ public sealed partial class SettingsPage : UserControl
         TrayBox.IsChecked = prefs.TrayOnClose;
         SerialBox.IsChecked = !prefs.HideSerial;
         Feedback.Text = "";
+        RefreshStartup();
 
         if (!demo)
         {
@@ -39,6 +44,63 @@ public sealed partial class SettingsPage : UserControl
             : hubRunning ? "Close VIVE Hub and reopen Settings to edit tracker settings."
             : _config == null ? "Couldn't read the tracker server settings. Orbit UT settings are still available."
             : "Tracker settings take effect the next time the tracker server starts.";
+    }
+
+    internal void RefreshStartup() => UpdateStartup(StartupAction.Read);
+    private void OnRegisterStartup(object sender, RoutedEventArgs e) => UpdateStartup(StartupAction.Register);
+    private void OnRemoveStartup(object sender, RoutedEventArgs e) => UpdateStartup(StartupAction.Remove);
+
+    // These buttons take effect immediately, separately from the settings saved below.
+    private async void UpdateStartup(StartupAction action)
+    {
+        if (_startupAction != null || _prefs == null) return;
+        RegisterStartup.IsEnabled = RemoveStartup.IsEnabled = false;
+        if (_demo)
+        {
+            StartupHint.Text = "SteamVR startup is unavailable in demo mode.";
+            return;
+        }
+
+        _startupAction = action;
+        StartupHint.Text = action switch
+        {
+            StartupAction.Register => "Registering Orbit UT…",
+            StartupAction.Remove => "Removing the SteamVR startup entry…",
+            _ => "Checking SteamVR startup…"
+        };
+        try
+        {
+            var state = await Task.Run(() => action switch
+            {
+                StartupAction.Register => _startup.Register(),
+                StartupAction.Remove => _startup.Remove(),
+                _ => _startup.Read()
+            });
+            RegisterStartup.IsEnabled = state == SteamVrStartupState.NotRegistered;
+            RemoveStartup.IsEnabled = state is SteamVrStartupState.Enabled or SteamVrStartupState.Disabled;
+            StartupHint.Text = state switch
+            {
+                SteamVrStartupState.Enabled => "Registered. Orbit UT will start with SteamVR.",
+                SteamVrStartupState.Disabled => "Registered. Automatic startup is turned off in SteamVR.",
+                SteamVrStartupState.NotRegistered => action == StartupAction.Remove
+                    ? "Removed from SteamVR startup. Windows startup is unchanged."
+                    : "Register Orbit UT to start it automatically with SteamVR.",
+                SteamVrStartupState.Conflict => "Another app uses this SteamVR entry. No changes were made.",
+                _ => "SteamVR unavailable. Install and run SteamVR once, then reopen Settings."
+            };
+        }
+        catch (Exception ex)
+        {
+            // Each operation rechecks ownership. A transient failure can be retried safely.
+            RegisterStartup.IsEnabled = action == StartupAction.Register;
+            RemoveStartup.IsEnabled = action == StartupAction.Remove;
+            StartupHint.Text = ex is InvalidOperationException ? ex.Message :
+                "Couldn't access SteamVR startup. Check the installation and reopen Settings.";
+        }
+        finally
+        {
+            _startupAction = null;
+        }
     }
 
     private static bool IsConfigError(Exception ex) =>

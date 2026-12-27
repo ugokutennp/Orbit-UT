@@ -44,12 +44,19 @@ try {
             Copy-Item -Destination $noticeDir
     }
     Copy-Item -LiteralPath '.\GETTING-STARTED.txt','.\LICENSE','.\THIRD-PARTY.md' -Destination $destinationPath
-    foreach ($required in 'Orbit.exe','Orbit.dll','Orbit.Core.dll','Assets\Orbit.ico','Assets\Orbit.png','Orbit.pri','App.xbf','MainWindow.xbf','TrackerRow.xbf','SettingsPage.xbf','PairingTile.xbf','TrackerPicture.xbf','Microsoft.UI.Xaml.dll') {
+    foreach ($required in 'Orbit.exe','OrbitLatest.exe','Orbit.dll','Orbit.Core.dll','Assets\Orbit.ico','Assets\Orbit.png','Orbit.pri','App.xbf','MainWindow.xbf','TrackerRow.xbf','SettingsPage.xbf','PairingTile.xbf','TrackerPicture.xbf','Microsoft.UI.Xaml.dll') {
         if (!(Test-Path -LiteralPath (Join-Path $destinationPath $required))) { throw "Missing $required" }
     }
     if (!(Test-Path -LiteralPath (Join-Path $destinationPath 'MapView.xbf'))) { throw 'Missing MapView.xbf' }
     foreach ($file in 'LiveView.xbf','OscPage.xbf','Orbit.Scene.dll','GETTING-STARTED.txt','LICENSE','THIRD-PARTY.md') {
         if (!(Test-Path -LiteralPath (Join-Path $destinationPath $file))) { throw "Missing $file" }
+    }
+    $releaseVersion = ([xml](Get-Content -LiteralPath $app -Raw)).Project.PropertyGroup.Version
+    foreach ($file in 'Orbit.exe','Orbit.dll') {
+        $product = (Get-Item -LiteralPath (Join-Path $destinationPath $file)).VersionInfo
+        if ($product.ProductName -ne 'Orbit UT' -or $product.ProductVersion -ne $releaseVersion) {
+            throw "$file cannot be selected by OrbitLatest. Expected Orbit UT $releaseVersion."
+        }
     }
     Write-Host "Ready: $destinationPath"
 }

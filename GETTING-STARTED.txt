@@ -1,4 +1,4 @@
-Orbit UT 0.5.3  |  Windows x64  |  Unofficial preview
+Orbit UT 0.5.4  |  Windows x64  |  Unofficial preview
 
 BEFORE YOU CLOSE THE WINDOW
 
@@ -22,6 +22,12 @@ FIRST RUN
    default. Start SteamVR separately if you use it for play.
 
 To try the interface with simulated devices, run Orbit.exe --demo.
+
+OPTIONAL STEAMVR STARTUP
+
+Choose Settings > SteamVR startup > Register to launch Orbit UT with SteamVR.
+Choose Remove to delete that entry before uninstalling or moving the app.
+Both buttons apply immediately. Windows startup remains separate.
 
 TRACKERS
 

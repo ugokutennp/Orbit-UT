@@ -92,6 +92,9 @@ public sealed partial class MainWindow : Window
         Activated += async (_, args) =>
         {
             if (!_closed) UpdateMapActivity();
+            if (!_closed && !_hidden && args.WindowActivationState != WindowActivationState.Deactivated &&
+                SettingsView.Visibility == Visibility.Visible)
+                SettingsView.RefreshStartup();
             if (!_hidden && _last != null && args.WindowActivationState != WindowActivationState.Deactivated)
                 await RefreshAsync();
         };
@@ -161,6 +164,11 @@ public sealed partial class MainWindow : Window
     private async Task ExitAsync()
     {
         if (_closed || _exiting || _inDialog || _busy) return;
+        if (SettingsView.ChangingStartup)
+        {
+            Notify("Wait for the SteamVR startup change to finish before exiting.");
+            return;
+        }
         if (_pairing != null) await StopPairingAsync();
         if (_closed || _exiting || _busy) return;
         if (!_demo)

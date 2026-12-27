@@ -130,6 +130,14 @@ Choose the theme, acrylic background, always-on-top behavior, server startup and
 
 Close VIVE Hub before saving **Power frequency** (50 or 60 Hz) or **Auto sleep** (three minutes of inactivity). Both take effect the next time the tracker server starts. See [HTC's power settings](https://www.vive.com/us/support/ultimate-tracker/category_howto/setting-power-frequency-and-auto-sleep-options.html).
 
+### SteamVR startup
+
+Select **Settings → SteamVR startup → Register** to add Orbit UT to SteamVR's startup overlay apps and enable automatic startup. **Remove** deletes the entry. Both actions apply immediately, even without **Save**. SteamVR must be installed and set up on this PC. Demo mode disables these buttons.
+
+You can turn automatic startup off in SteamVR and keep the registration. Reopen Settings to check its status. A running copy stays in place when SteamVR starts. Closing SteamVR leaves Orbit UT running. Windows sign-in shortcuts are independent.
+
+Orbit UT uses OpenVR's application registration API. It keeps a launcher and a manifest in `%LOCALAPPDATA%\OrbitTracker\SteamVR`. Keep releases in their original `Orbit-UT-x.y.z-win-x64` folders side by side in a trusted local directory to start the newest complete version. If you renamed the folder, the launcher uses that specific copy. Select **Remove** before uninstalling or moving to a different location, then register again from the new location if needed.
+
 ## Local data and compatibility
 
 - Orbit UT can start HTC's `ViveTrackerServer.exe` directly. If VIVE Hub or a tracker server is already running, Orbit UT avoids starting a second server. A server started by Orbit UT stops with it. Orbit UT never force-quits external processes.

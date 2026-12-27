@@ -13,13 +13,15 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        bool demo = Environment.GetCommandLineArgs().Contains("--demo");
+        var arguments = Environment.GetCommandLineArgs();
+        bool demo = arguments.Contains("--demo");
         // Let the updated UI observe an existing 0.1.0 session without stopping its server.
         var signal = demo ? @"Local\OrbitTracker.Demo.Window" : @"Local\OrbitTracker.Desktop.Window";
         _activate = new EventWaitHandle(false, EventResetMode.AutoReset, signal, out var first);
         if (!first)
         {
-            _activate.Set();
+            // Another launch may have won the race after OrbitLatest checked the event.
+            if (!arguments.Contains("--startup")) _activate.Set();
             _activate.Dispose();
             Exit();
             return;

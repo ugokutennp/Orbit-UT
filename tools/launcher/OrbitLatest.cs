@@ -12,7 +12,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Orbit UT")]
 [assembly: AssemblyProduct("Orbit UT Launcher")]
 [assembly: AssemblyDescription("Open the latest local Orbit UT release")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 internal static class OrbitLatest
 {
@@ -33,6 +33,27 @@ internal static class OrbitLatest
         return file.Exists && file.Length > 0 && (file.Attributes & FileAttributes.ReparsePoint) == 0;
     }
 
+    private static bool MatchesProduct(FileVersionInfo info, string product, Version version)
+    {
+        return info.ProductName == product && info.ProductVersion == version.ToString()
+            && info.FileMajorPart == version.Major && info.FileMinorPart == version.Minor
+            && info.FileBuildPart == version.Build;
+    }
+
+    private static bool IsPortableOrbit(string path)
+    {
+        if (!string.Equals(Path.GetFileName(path), "Orbit.exe", StringComparison.OrdinalIgnoreCase)) return false;
+        // A junction can point outside the fixed drive even when the files themselves are regular.
+        for (var dir = Directory.GetParent(path); dir != null; dir = dir.Parent)
+            if ((dir.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+        string dll = Path.ChangeExtension(path, ".dll");
+        if (!IsRegularFile(path) || !IsRegularFile(dll)) return false;
+        var info = FileVersionInfo.GetVersionInfo(path);
+        Version version;
+        return Version.TryParse(info.ProductVersion, out version) && MatchesProduct(info, "Orbit UT", version)
+            && MatchesProduct(FileVersionInfo.GetVersionInfo(dll), "Orbit UT", version);
+    }
+
     // A ZIP is optional. When available its directory gives us the complete
     // file list even if another process is still expanding the release.
     private static bool Complete(DirectoryInfo folder, Version version)
@@ -48,9 +69,7 @@ internal static class OrbitLatest
             if (renamed && (!IsRegularFile(Path.Combine(folder.FullName, "Orbit.Scene.dll"))
                 || !IsRegularFile(Path.Combine(folder.FullName, "LiveView.xbf"))
                 || !IsRegularFile(Path.Combine(folder.FullName, "MapView.xbf")))) return false;
-            if (info.ProductName != (renamed ? "Orbit UT" : "Orbit Tracker") || info.ProductVersion != version.ToString()
-                || info.FileMajorPart != version.Major || info.FileMinorPart != version.Minor
-                || info.FileBuildPart != version.Build) return false;
+            if (!MatchesProduct(info, renamed ? "Orbit UT" : "Orbit Tracker", version)) return false;
 
             string zip = folder.FullName + ".zip";
             if (!File.Exists(zip)) return true;
@@ -83,14 +102,19 @@ internal static class OrbitLatest
         string list = Path.Combine(home, "Releases.txt");
         try
         {
-            if (IsRegularFile(list))
+            if (File.Exists(list))
             {
+                if (!IsRegularFile(list)) return null;
                 string path = File.ReadAllText(list).Trim();
-                if (Regex.IsMatch(path, @"^[a-zA-Z]:\\") && new DriveInfo(path.Substring(0, 3)).DriveType == DriveType.Fixed)
-                    roots.Add(Path.GetFullPath(path));
+                if (!Regex.IsMatch(path, @"^[a-zA-Z]:\\") || path.Contains("\n") || path.Contains("\r")
+                    || new DriveInfo(path.Substring(0, 3)).DriveType != DriveType.Fixed) return null;
+                path = Path.GetFullPath(path);
+                if (path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    return IsPortableOrbit(path) ? path : null;
+                roots.Add(path);
             }
         }
-        catch (Exception) { } // The installed copy is independent of the project directory.
+        catch (Exception) { return null; } // Never fall back to a different app for a broken explicit path.
 
         var candidates = new List<KeyValuePair<Version, DirectoryInfo>>();
         foreach (string root in roots)
@@ -134,6 +158,7 @@ internal static class OrbitLatest
             if (check) { Console.WriteLine(exe); return 0; }
             using (Process.Start(new ProcessStartInfo(exe)
             {
+                Arguments = startup ? "--startup" : "",
                 WorkingDirectory = Path.GetDirectoryName(exe),
                 UseShellExecute = false
             })) { }

@@ -9,8 +9,11 @@
     <Product>Orbit UT</Product>
     <Authors>Orbit UT contributors</Authors>
     <Description>Desktop companion for VIVE Ultimate Tracker</Description>
-    <Version>0.5.3</Version>
+    <Version>0.5.4</Version>
+    <!-- OrbitLatest compares the executable's product version with the release folder. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <SceneDir>$(MSBuildProjectDirectory)\obj\scene\$(Configuration)</SceneDir>
+    <LauncherDir>$(MSBuildProjectDirectory)\obj\launcher\$(Configuration)</LauncherDir>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -29,7 +32,15 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <ProjectReference Include="../Orbit.Core/Orbit.Core.csproj" />
     <Content Update="Assets/Orbit.ico;Assets/Orbit.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(LauncherDir)\OrbitLatest.exe" Link="OrbitLatest.exe"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="BuildOrbitLauncher" BeforeTargets="PrepareForBuild"
+      Inputs="..\..\tools\launcher\OrbitLatest.cs;..\..\tools\launcher\Build.ps1;$(ApplicationIcon)"
+      Outputs="$(LauncherDir)\OrbitLatest.exe">
+    <MakeDir Directories="$(LauncherDir)" />
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\..\tools\launcher\Build.ps1&quot; -Icon &quot;$(MSBuildProjectDirectory)\$(ApplicationIcon)&quot; -Destination &quot;$(LauncherDir)\OrbitLatest.exe&quot;" />
+  </Target>
   <!-- Unpackaged WinUI places its resource index and compiled XAML in TargetDir.
        Include them in a folder publish even when the SDK omits them from the file list. -->
   <Target Name="PublishOrbitResources" AfterTargets="Publish">

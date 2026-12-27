@@ -27,7 +27,7 @@ Want to explore without hardware? Run `Orbit.exe --demo` for a simulated session
 | **OSC** | Send poses in VRChat’s tracker format to a local app or another device on your network |
 | **Pairing** | Registered trackers, available slots and experimental pairing |
 | **Tracking map** | Map synchronization, current master, USB import, offline map snapshots, PC scan quality and HTC’s map setup |
-| **Settings** | Theme, acrylic, tray behavior, tracker server startup, power frequency and auto sleep |
+| **Settings** | Theme, acrylic, tray behavior, [SteamVR startup](GUIDE.md#steamvr-startup), tracker server startup, power frequency and auto sleep |
 
 ### Set the floor
 
