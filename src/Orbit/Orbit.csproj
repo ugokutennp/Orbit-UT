@@ -9,7 +9,7 @@
     <Product>Orbit UT</Product>
     <Authors>Orbit UT contributors</Authors>
     <Description>Desktop companion for VIVE Ultimate Tracker</Description>
-    <Version>0.5.5</Version>
+    <Version>0.5.6</Version>
     <!-- OrbitLatest compares the executable's product version with the release folder. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <SceneDir>$(MSBuildProjectDirectory)\obj\scene\$(Configuration)</SceneDir>

@@ -1,4 +1,4 @@
-Orbit UT 0.5.5  |  Windows x64
+Orbit UT 0.5.6  |  Windows x64
 
 BEFORE YOU CLOSE THE WINDOW
 
@@ -37,10 +37,10 @@ and confirm in VR. Device controls pause during pairing, map setup and
 desktop dialogs.
 
 Select Live for a 3D view. Drag with the trigger to rotate and scroll to
-zoom. Top looks down and Fit all brings the trackers back into view. Live
-uses the floor height set on the PC, or a reference grid if unset. Only
-trackers with a current pose appear. Leaving Live or hiding the dashboard
-stops updates to the VR scene.
+zoom. Top looks down and Fit all brings the trackers back into view. Use
+Set floor in VR or on the PC to set the height for both views and OSC.
+Only trackers with a current pose appear. Leaving Live or hiding the
+dashboard stops updates to the VR scene.
 
 Open OSC next to Trackers and Live to see the destination, routes and
 sending status. Select Start sending to use 127.0.0.1:9000 right away.
@@ -86,16 +86,16 @@ SteamVR or a USB scan. Drag to rotate, right-drag to pan and scroll to zoom.
 Top looks straight down. Fit all brings all tracked devices into view.
 Models stay at 1× physical scale in the scene. Zoom moves the camera.
 
-Place one tracked device on the floor with the others higher. Select Set floor.
-Orbit UT fixes the grid at the lowest position reported by any tracked device
-at that moment. The lower-left corner shows the tracker number and the space
-between grid lines. Repeat to set a new height.
+Place one tracked device on the floor with the others higher. Select
+Live > Set floor in VR or on the PC. Both grids use the lowest tracked
+position at that moment. OSC uses this as zero height immediately, even
+while sending. Repeat to set a new height.
 
 The initial grid is a depth guide. Set floor does not measure the room's
-floor or compensate for tracker thickness. It sets the grid height and zero
-height for OSC output. HTC and SteamVR settings stay unchanged. Changing tabs,
-moving the camera and minimizing preserve the height. Restarting Orbit UT or
-the tracker server, or opening HTC map setup, clears it.
+floor or compensate for tracker thickness. HTC and SteamVR settings stay
+unchanged. Changing tabs, moving the camera and minimizing preserve the
+height. Restarting Orbit UT or the tracker server, or opening HTC map
+setup, clears it.
 
 Live requires Direct3D 11. If HTC's local models are missing, numbers show
 each tracker's position. The renderer targets 60 fps. The counter measures

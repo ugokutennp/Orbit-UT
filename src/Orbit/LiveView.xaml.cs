@@ -222,6 +222,7 @@ public sealed partial class LiveView : UserControl
     }
 
     internal event Action? FloorChanged;
+    internal int FloorTracker => _floor.TrackerNumber;
     internal float? FloorHeight => _floor.TrackerNumber==0 ? null : _floor.GridHeight(0);
     internal bool ObserveServer(TrackerSnapshot? snapshot)
     {
@@ -239,6 +240,15 @@ public sealed partial class LiveView : UserControl
 
     private void SetFloor(object sender, RoutedEventArgs e) => Tick(captureFloor:true);
 
+    // Also works when the desktop renderer is stopped or the app is in the tray.
+    internal bool TrySetFloor(ReadOnlySpan<Vector3> positions, int visible)
+    {
+        if (!_floor.TryCapture(positions, visible)) return false;
+        _force = true;
+        FloorChanged?.Invoke();
+        return true;
+    }
+
     private void Tick(bool captureFloor=false)
     {
         if(_renderer==null || _lifetime==null) return;
@@ -248,11 +258,7 @@ public sealed partial class LiveView : UserControl
             ReadPositions();
             bool live=_visible!=0;
             if (live!=wasLive) SetFloorButton.IsEnabled=live;
-            if (captureFloor && _floor.TryCapture(_positions,_visible))
-            {
-                _force=true;
-                FloorChanged?.Invoke();
-            }
+            if (captureFloor) TrySetFloor(_positions, _visible);
             RunFrames(live);
             if (!live && !_force && Empty.Text==_reason) return;
             if (Surface.ActualWidth<2 || Surface.ActualHeight<2) return;

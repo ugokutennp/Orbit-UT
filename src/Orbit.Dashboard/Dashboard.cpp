@@ -227,6 +227,7 @@ int run(HWND source, HANDLE owner, DWORD pid, DWORD serverId, const fs::path& ho
     dashboard.submit(context.get(), initial);
     Report("ready\n");
     bool showing = false;
+    ULONGLONG lastVisible = 0;
     Pointer pointer{ui};
     // The runtime polls mouse events. A private one-shot timer avoids both
     // a busy loop and coarsely rounded Sleep calls while the tab is visible.
@@ -244,13 +245,18 @@ int run(HWND source, HANDLE owner, DWORD pid, DWORD serverId, const fs::path& ho
             }
         }
         const bool dashboardOpen = overlay->IsDashboardVisible();
-        const bool active = overlay->IsOverlayVisible(panel) ||
-            (dashboardOpen && overlay->IsActiveDashboardOverlay(panel));
+        const bool active = overlay->IsOverlayVisible(panel) || overlay->IsActiveDashboardOverlay(panel);
+        const auto now = GetTickCount64();
+        if (active) lastVisible = now;
+        // SteamVR may change the two flags on different frames. Cancel
+        // input immediately, but don't tear down Live for a one-frame gap.
+        else if (showing) pointer.cancel();
+        const bool keepOpen = active || (showing && now - lastVisible < 160);
         const bool opening = active && !showing;
-        if (showing != active) {
-            showing = active;
+        if (showing != keepOpen) {
+            showing = keepOpen;
             pointer.cancel();
-            ui.Visible(active);
+            ui.Visible(showing);
         }
         while (overlay->PollNextOverlayEvent(panel, &ev, sizeof(ev))) {
             if (ev.eventType == vr::VREvent_Quit) {
@@ -259,8 +265,8 @@ int run(HWND source, HANDLE owner, DWORD pid, DWORD serverId, const fs::path& ho
             }
             if (active && (!opening || ev.eventType == vr::VREvent_MouseMove)) pointer.process(ev);
         }
-        auto image = ui.Frame(opening);
-        if (active) dashboard.submit(context.get(), image);
+        if (active) dashboard.submit(context.get(), ui.Frame(opening));
+        else if (!showing) ui.Frame(false);
         if (!active) Sleep(dashboardOpen ? 32 : 80);
         else if (tick && SetWaitableTimer(tick.get(), &due, 0, nullptr, nullptr, FALSE))
             WaitForSingleObject(tick.get(), 25);

@@ -2,7 +2,7 @@
 
 [Download and setup](README.md) · [Quick start](GETTING-STARTED.txt) · [Build from source](#build-from-source)
 
-This guide covers the 0.5.5 source build. The [0.5.3 pre-release](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.3) predates the SteamVR dashboard and startup registration.
+This guide covers the 0.5.6 source build. The [0.5.3 pre-release](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.3) predates the SteamVR dashboard and startup registration.
 
 > [!WARNING]
 > **Exiting Orbit UT sends a power-off command to every connected tracker without a confirmation prompt.** By default, the window's close button also exits. To keep tracking during play, minimize the window or enable **Settings → Minimize to the system tray on close** and select **Save**.
@@ -15,7 +15,7 @@ Start `Orbit.exe` and SteamVR in either order. Orbit UT adds its icon to the Ste
 
 **Trackers** shows up to five devices, including battery levels, tracking and map status, and the current master. Select **Find** to flash a tracker’s LED. Select **Power off** or **Power off all** and confirm in VR. If the target devices change, Orbit UT cancels the confirmation. Use **Start server** if the tracker server is stopped.
 
-**Live** shows the same tracker models and floor height as the desktop app. Point at the scene and drag with the trigger to rotate, or scroll to zoom. **Top** and **Fit all** change only the VR camera. [Set the floor](#set-the-floor) on the PC. Only trackers with valid poses appear. If a model is missing, the tracker number marks its position.
+**Live** shows the same tracker models and floor height as the desktop app. Point at the scene and drag with the trigger to rotate, or scroll to zoom. **Top** and **Fit all** change only the VR camera. Starting in 0.5.6, you can [set the floor](#set-the-floor) in VR. In 0.5.5, use the desktop app. Only trackers with valid poses appear. If a model is missing, the tracker number marks its position.
 
 **[OSC](#osc-in-vr)** shows the destination, tracker routes and sending status. You can start or stop sending from the headset on the first run. Use the PC to change the destination.
 
@@ -51,10 +51,10 @@ Live shows the position and orientation of up to five trackers. It works without
 ### Set the floor
 
 1. Place one tracked device on the floor. Make sure the other tracked devices are higher.
-2. Select **Set floor**. Check the tracker number in the lower-left corner. The distance in meters is the spacing between grid lines.
+2. Select **Live → Set floor** in VR or on the PC. The desktop view shows the source tracker and grid spacing in the lower-left corner.
 3. Pick up the tracker. The grid stays in place. To reset the height, repeat the first two steps.
 
-Orbit UT uses the lowest position reported by any tracked device at the instant you select **Set floor**. It does not measure the room's floor or compensate for the thickness of the tracker. The setting moves the Live grid and sets zero height for [OSC](#osc) output. Changing it while sending updates outgoing heights immediately. HTC settings and SteamVR calibration stay unchanged.
+Orbit UT uses the lowest tracked position at the instant you select **Set floor**. Both Live views share that height, and [OSC](#osc) uses it as zero immediately, even while sending. Orbit UT does not compensate for tracker thickness. HTC settings and SteamVR calibration stay unchanged.
 
 The height survives camera changes, **Fit all**, tab changes and minimization. Restarting Orbit UT or the tracker server, or opening HTC map setup, clears it. Before you set a height, **Reference grid** helps show depth. When the camera resets, Orbit UT places this grid 11.5–26 cm below the lowest tracker.
 

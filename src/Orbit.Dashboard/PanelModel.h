@@ -13,7 +13,7 @@ struct Rect {
     bool contains(int px, int py) const { return px >= x && py >= y && px < x+w && py < y+h; }
 };
 
-enum class Action { None, Start, All, Find, Off, Cancel, Confirm, Reset, Trackers, Live, Fit, Top, View, OscTab, Osc };
+enum class Action { None, Start, All, Find, Off, Cancel, Confirm, Reset, Trackers, Live, Fit, Top, View, OscTab, Osc, Floor };
 
 struct Target {
     Action action{};
@@ -85,6 +85,9 @@ struct Model {
     int pointerX{-1}, pointerY{-1};
     Action cameraAction{};
     Tick received{}, toastUntil{}, pendingUntil{}, confirmUntil{};
+    static constexpr Tick poseLifetime = 500;
+    Tick poseReceived{}, floorPendingUntil{};
+    int poseSession{};
     Tick oscUntil{}, oscPendingUntil{};
     int oscEpoch{}, oscMask{}, oscPort{};
     std::string oscAddress;
@@ -99,13 +102,25 @@ struct Model {
     static constexpr int listTop = 249;
     static constexpr Rect trackersTab{55,126,251,104}, liveTab{337,126,153,104}, oscTab{521,126,153,104};
     static constexpr Rect view{72,listTop,1776,770};
-    static constexpr Rect top{1338,1069,224,98}, fit{1582,1069,266,98};
+    static constexpr Rect floor{1036,1069,282,98}, top{1338,1069,224,98}, fit{1582,1069,266,98};
     int rowHeight() const { return state.count > 4 ? 154 : 192; }
     int mid(int i) const { return listTop + (2*i+1)*rowHeight()/2; }
     Rect find(int i) const { return {1214, mid(i)-51, 240, 102}; }
     Rect off(int i) const { return {1474, mid(i)-51, 334, 102}; }
     bool sending(int number) const {
         return oscUntil && number >= 1 && number <= 5 && (oscMask & (1 << (number-1)));
+    }
+
+    // A press cannot span a tracking gap or a tracker service restart.
+    // Pass zero when Live has lost all poses or failed to render.
+    void livePoses(int session, Tick now) {
+        if (!shown || !live() || !state.generation || session < 1) session = 0;
+        if (session != poseSession || (poseSession && now-poseReceived > poseLifetime)) {
+            if (pressed.action == Action::Floor) pressed = {};
+            dirty = true;
+        }
+        poseSession = session;
+        poseReceived = now;
     }
 
     void invalidateInput() {
@@ -122,6 +137,8 @@ struct Model {
         invalidateInput();
         state = {};
         pendingUntil = toastUntil = 0;
+        poseSession = 0;
+        floorPendingUntil = 0;
         oscUntil = oscPendingUntil = 0;
         oscEpoch = oscMask = oscPort = 0;
         oscAddress.clear();
@@ -169,7 +186,14 @@ struct Model {
             int severity = 0;
             std::string text;
             if ((in >> severity) && severity >= 0 && severity <= 2 && std::getline(in >> std::ws, text)) {
-                pendingUntil = 0;
+                if (text.starts_with("Floor ")) {
+                    if (!live() || !floorPendingUntil) return;
+                    floorPendingUntil = 0;
+                } else {
+                    pendingUntil = 0;
+                    dirty = true;
+                    if (page != Action::Trackers) return;
+                }
                 notify(severity, std::wstring(text.begin(), text.end()).substr(0, 62), now);
             }
             return;
@@ -178,6 +202,7 @@ struct Model {
         if (kind != "state" || !next.read(in) || next.generation < state.generation) return;
         received = now;
         if (state == next) return;
+        if (state.generation != next.generation) poseSession = 0;
         if ((state.generation != next.generation || next.lock != state.lock || next.count != state.count) &&
             !(pressed.action == Action::Osc && oscState == OscState::On))
             invalidateInput();
@@ -192,8 +217,12 @@ struct Model {
             state = {};
             invalidateInput();
             pendingUntil = toastUntil = 0;
+            poseSession = 0;
+            floorPendingUntil = 0;
             oscUntil = oscPendingUntil = 0;
         }
+        if (poseSession && now-poseReceived > poseLifetime) livePoses(0,now);
+        if (floorPendingUntil && now >= floorPendingUntil) { floorPendingUntil = 0; dirty = true; }
         if (oscUntil && now >= oscUntil) { oscUntil = oscPendingUntil = 0; dirty = true; }
         if (oscPendingUntil && now >= oscPendingUntil) { oscPendingUntil = 0; dirty = true; }
         if (confirmUntil && now >= confirmUntil) invalidateInput();
@@ -213,7 +242,11 @@ struct Model {
     bool enabled(Action a, int row = 0) const {
         if (!shown || !state.generation) return false;
         if (a == Action::Trackers || a == Action::Live || a == Action::OscTab) return true;
-        if (live()) return a == Action::Fit || a == Action::Top || a == Action::View;
+        if (live()) {
+            if (a == Action::Floor) return poseSession && state.server && state.dongle != 0 &&
+                !state.lock && modal == Action::None && !pendingUntil && !floorPendingUntil;
+            return a == Action::Fit || a == Action::Top || a == Action::View;
+        }
         if (page == Action::OscTab) {
             if (a != Action::Osc || !oscUntil || oscPendingUntil) return false;
             if (oscState == OscState::On) return true; // Stopping is independent of hardware controls.
@@ -247,6 +280,7 @@ struct Model {
             return {};
         }
         if (live()) {
+            if (floor.contains(x,y) && enabled(Action::Floor)) return {Action::Floor};
             if (fit.contains(x,y)) return {Action::Fit};
             if (top.contains(x,y)) return {Action::Top};
             if (view.contains(x,y)) return {Action::View};
@@ -283,12 +317,20 @@ struct Model {
             const bool wasLive = live();
             page = target.action;
             cameraAction = Action::None;
+            poseSession = 0;
+            floorPendingUntil = 0;
             toastUntil = 0;
             invalidateInput();
             if (wasLive == live()) return {};
             return live() ? "live 1\n" : "live 0\n";
         }
         if (live()) {
+            if (target.action == Action::Floor) {
+                floorPendingUntil = now + 3000;
+                toastUntil = 0;
+                hover = {};
+                return "floor " + std::to_string(state.generation) + " " + std::to_string(poseSession) + "\n";
+            }
             if (target.action == Action::Fit || target.action == Action::Top) cameraAction = target.action;
             return {};
         }

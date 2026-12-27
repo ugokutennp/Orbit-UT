@@ -10,7 +10,7 @@ namespace orbit {
 struct LivePacket {
     std::array<LivePoseVR,5> poses{};
     std::optional<float> floor;
-    int count{}, session{};
+    int count{}, session{}, floorTracker{};
     Model::Tick received{};
 
     bool parse(const std::string& line, const Snapshot& state, Model::Tick now) {
@@ -41,14 +41,18 @@ struct LivePacket {
             })) return false;
             mask |= 1<<p.number;
         }
-        if (!(input >> std::ws).eof()) return false;
+        // The source of a captured floor may since have gone offline. Older
+        // senders provide only the height and omit the trailing tracker number.
+        if (!(input >> std::ws).eof() &&
+            (!next.floor || !(input >> next.floorTracker) || next.floorTracker < 1 ||
+             next.floorTracker > 5 || !(input >> std::ws).eof())) return false;
         next.received = now;
         *this = next;
         return true;
     }
 
     bool expire(Model::Tick now) {
-        if (!count || now-received <= 500) return false;
+        if (!count || now-received <= Model::poseLifetime) return false;
         *this = {};
         return true;
     }

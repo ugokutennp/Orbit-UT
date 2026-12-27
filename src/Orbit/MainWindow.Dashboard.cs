@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 using Orbit.Core;
 
@@ -13,6 +14,7 @@ public sealed partial class MainWindow
     private TrackerSnapshot? _simulated;
     private DashboardState? _published;
     private int _revision;
+    private long _lastStatusRead;
     private readonly DashboardOsc _dashboardOsc = new();
     private bool _simulatedOsc;
 
@@ -153,7 +155,8 @@ public sealed partial class MainWindow
         DispatcherQueue.TryEnqueue(async () =>
         {
             if (_closed || _exiting) return;
-            if (line == "show")
+            bool sync = line is "sync 0" or "sync 1";
+            if (line == "show" || (sync && _dashboardOutput == null))
             {
                 if (_dashboardLive) SetDashboardLive(false);
                 if (preview && !_hidden)
@@ -165,10 +168,20 @@ public sealed partial class MainWindow
                 _published = null;
                 _dashboardOsc.Reset();
                 if (!_timer.IsRunning) _timer.Start();
+                if (_last != null && Environment.TickCount64 - _lastStatusRead is >= 0 and <= 2000)
+                    PublishDashboard();
+                if (sync) SetDashboardLive(line == "sync 1");
                 await RefreshAsync();
                 return;
             }
             if (output != _dashboardOutput || line == "ready") return;
+            if (sync)
+            {
+                if (!_timer.IsRunning) _timer.Start();
+                SetDashboardLive(line == "sync 1");
+                await RefreshAsync();
+                return;
+            }
             if (line == "hide")
             {
                 if (_dashboardLive) SetDashboardLive(false);
@@ -195,7 +208,7 @@ public sealed partial class MainWindow
         if (_dashboardLive == active) return;
         _dashboardLive = active;
         UpdatePoseSource();
-        if (active) PublishDashboard();
+        if (active && _published != null) PublishDashboard();
     }
 
     // Capture UI-owned state on the dispatcher. The pipe worker samples the
@@ -204,7 +217,7 @@ public sealed partial class MainWindow
     {
         if (_dashboardOutput is not { } output) return;
         output.Live = _dashboardLive && !_closed && !_exiting && _published != null
-            ? new(_revision, _published, _poses, LivePanel.FloorHeight) : null;
+            ? new(_revision, _published, _poses, LivePanel.FloorHeight, LivePanel.FloorTracker) : null;
     }
 
     private DashboardState ReadDashboard()
@@ -264,13 +277,30 @@ public sealed partial class MainWindow
         PublishDashboardOsc(force: true);
     }
 
+    private bool SetDashboardFloor(DashboardPipe output, int revision, int session, long received)
+    {
+        if (!_dashboardLive || output.Live is not { } source || revision != _revision ||
+            source.Revision != revision || Environment.TickCount64 - received > 750 ||
+            ReadDashboard() is not { Lock: 0 } state || !state.SameTargets(source.State)) return false;
+        Span<Vector3> positions = stackalloc Vector3[5];
+        int visible = source.SampleFloor(session, positions);
+        return visible != 0 && LivePanel.TrySetFloor(positions, visible);
+    }
+
     private async Task DashboardCommandAsync(DashboardPipe output, string line, long received)
     {
         var fields = line.Split(' ');
-        if (fields.Length != 3 || fields[0] is not ("find" or "off" or "all" or "start" or "reset" or "osc") ||
+        if (fields.Length != 3 || fields[0] is not ("find" or "off" or "all" or "start" or "reset" or "osc" or "floor") ||
             !int.TryParse(fields[1], NumberStyles.None, CultureInfo.InvariantCulture, out int revision) ||
             !int.TryParse(fields[2], NumberStyles.None, CultureInfo.InvariantCulture, out int index)) return;
         string command = fields[0];
+        if (command == "floor")
+        {
+            output.TryWrite(SetDashboardFloor(output, revision, index, received)
+                ? $"notice 1 Floor set from Tracker {LivePanel.FloorTracker}."
+                : "notice 2 Floor not set. Check tracking and try again.");
+            return;
+        }
         if (command == "osc")
         {
             DashboardOscCommand(revision, index, received);

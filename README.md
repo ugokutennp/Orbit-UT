@@ -6,7 +6,7 @@ Check battery levels, locate a tracker by flashing its LED, and view live poses 
 
 **[Download 0.5.3 pre-release for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.3/Orbit-UT-0.5.3-win-x64.zip)** · [Release notes and checksums](https://github.com/ugokutennp/Orbit-UT/releases) · [User guide](GUIDE.md)
 
-**The [0.5.5 source build](GUIDE.md#build-from-source) includes the [SteamVR dashboard](GUIDE.md#steamvr-dashboard).** The 0.5.3 download only includes the desktop app.
+**The [0.5.6 source build](GUIDE.md#build-from-source) adds Set floor to the [SteamVR dashboard](GUIDE.md#steamvr-dashboard).** The 0.5.3 download only includes the desktop app.
 
 > [!IMPORTANT]
 > **Exiting Orbit UT powers off all connected trackers.** Minimize the window to keep tracking. To hide it when you press ×, enable **Minimize to the system tray on close** in Settings and save. Click the tray icon to reopen the window, or right-click it to open or exit.
@@ -22,10 +22,10 @@ To explore the desktop app without hardware, run `Orbit.exe --demo`.
 
 ## SteamVR dashboard
 
-In 0.5.5, run **Orbit.exe** and start SteamVR in either order. Select **Orbit UT** on the SteamVR dashboard bar. The panel works while the desktop app is minimized or in the tray. [Launching Orbit UT with SteamVR](GUIDE.md#steamvr-startup) is optional.
+In 0.5.5 or later, run **Orbit.exe** and start SteamVR in either order. Select **Orbit UT** on the SteamVR dashboard bar. The panel works while the desktop app is minimized or in the tray. [Launching Orbit UT with SteamVR](GUIDE.md#steamvr-startup) is optional.
 
 - **Trackers** shows battery and tracking status. Flash an LED or power off devices from the headset.
-- **Live** shows tracker positions in 3D. Drag to rotate and scroll to zoom.
+- **Live** shows tracker positions in 3D. Drag to rotate and scroll to zoom. In 0.5.6, you can also [set the floor](#set-the-floor) in VR.
 - **[OSC](GUIDE.md#osc-in-vr)** shows the destination, tracker routes and sending status. Select **Start sending** to use the default `127.0.0.1:9000` on the first launch, or **Stop sending** to end the stream. Change the address or port on the PC.
 
 For a simulated dashboard, open `Orbit.Dashboard.exe` on the PC or run `Orbit.exe --demo` with SteamVR for a headset demo. Only one Orbit UT dashboard can run in SteamVR at a time. Both demos simulate OSC without sending packets.
@@ -43,7 +43,7 @@ For a simulated dashboard, open `Orbit.Dashboard.exe` on the PC or run `Orbit.ex
 
 ### Set the floor
 
-Place one tracked device on the floor with the others higher. In **Live**, select **Set floor**. The lowest reported position becomes the grid height and the zero height for OSC. The lower-left label identifies the source tracker. Repeat to set a new reference.
+Place one tracked device on the floor with the others higher. Select **Live → Set floor** on the PC or in VR. Orbit UT sets both grids to the lowest tracked position at that moment. OSC uses that height as zero immediately, even while sending.
 
 The reference survives camera changes, tab switches and minimization. It clears when Orbit UT or the tracker server restarts, or when map setup opens. There is no correction for the thickness of the device. SteamVR and HTC settings stay unchanged.
 

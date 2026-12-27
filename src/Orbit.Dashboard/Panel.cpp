@@ -1,4 +1,5 @@
 #include "Panel.h"
+#include "PanelRefresh.h"
 #include "LivePacket.h"
 #include <d2d1.h>
 #include <dwrite.h>
@@ -176,6 +177,7 @@ struct Canvas {
 
 struct Panel::Impl : Canvas {
     Model model;
+    PanelRefresh refresh;
     const Snapshot& state = model.state;
     LivePacket sample;
     std::vector<LiveLabelVR> labels;
@@ -205,10 +207,13 @@ struct Panel::Impl : Canvas {
             if (!model.shown || !model.live() || sceneFailed) return;
             const auto oldSession = sample.session;
             const auto oldCount = sample.count;
+            const auto oldFloorTracker = sample.floorTracker;
             const bool floor = sample.floor.has_value();
             if (!sample.parse(line,state,now)) return;
+            model.livePoses(sample.count ? sample.session : 0,now);
             if (scene && (oldSession != sample.session || (!oldCount && sample.count))) scene->Fit();
-            if (oldCount != sample.count || floor != sample.floor.has_value()) model.dirty = true;
+            if (oldCount != sample.count || floor != sample.floor.has_value() ||
+                oldFloorTracker != sample.floorTracker) model.dirty = true;
             if (sample.count) motion = true;
             return;
         }
@@ -458,12 +463,25 @@ struct Panel::Impl : Canvas {
 
     void liveControls() {
         const bool available = !sceneFailed && sample.count;
-        if (available) {
-            text(std::to_wstring(sample.count)+L" tracked",{1248,129,600,88},34,secondary,400,trailing);
-            std::wstring note = sample.floor ? L"Floor set on PC" : L"Reference grid";
+        std::wstring note;
+        Color color = secondary;
+        if (model.toastUntil) {
+            note = model.message;
+            if (model.level == 2) color = yellow;
+        } else if (model.floorPendingUntil) note = L"Setting floor…";
+        else if (available) {
+            note = sample.floor ? L"Floor set" : L"Reference grid";
+            if (sample.floorTracker) note += L" from Tracker " + std::to_wstring(sample.floorTracker);
             if (scene && !scene->HasModel()) note += L"    ·    Positions only";
             if (int(labels.size()) < sample.count) note += L"    ·    Off screen";
-            text(note,{72,1060,1218,103},32,secondary,400);
+        }
+        if (!note.empty()) {
+            const int size = measure(note,32,400) > 930 ? 28 : 32;
+            text(note,{72,1069,930,98},size,color,400);
+        }
+        if (available) {
+            text(std::to_wstring(sample.count)+L" tracked",{1248,129,600,88},34,secondary,400,trailing);
+            button({Action::Floor},model.floor,L"Set floor");
             button({Action::Top},model.top,L"Top");
             button({Action::Fit},model.fit,L"Fit all");
         } else {
@@ -494,6 +512,7 @@ struct Panel::Impl : Canvas {
         } catch (const winrt::hresult_error&) {
             // Keep the tracker controls accessible if this adapter cannot render Live.
         }
+        model.livePoses(0,GetTickCount64());
         sceneFailed = model.dirty = true;
         return nullptr;
     }
@@ -564,7 +583,9 @@ Panel::~Panel() = default;
 
 void Panel::Visible(bool showing) {
     if (impl->model.shown == showing) return;
-    impl->model.visibility(showing,GetTickCount64());
+    const auto now = GetTickCount64();
+    impl->model.visibility(showing,now);
+    if (showing) impl->refresh.open(now);
     Report(showing ? "show\n" : "hide\n");
     if (!showing) impl->resetView();
     else if (impl->model.live()) Report("live 1\n");
@@ -572,6 +593,9 @@ void Panel::Visible(bool showing) {
 
 void Panel::Pointer(const char* action, int x, int y) {
     auto& m = impl->model;
+    // Consume any session or inventory change queued since the last frame
+    // before committing a floor request on trigger release.
+    if (m.pressed.action == Action::Floor && std::string_view(action) == "up") impl->read();
     const int dx = x-m.pointerX, dy = y-m.pointerY;
     const bool live = m.live();
     const auto cmd = m.pointer(action,x,y,GetTickCount64());
@@ -596,6 +620,18 @@ ID3D11Texture2D* Panel::Frame(bool force) {
     const auto now = GetTickCount64();
     impl->model.tick(now);
     if (impl->sample.expire(now)) impl->model.dirty = true;
+    if (impl->model.shown) {
+        // Never overwrite a valid texture with the loading screen merely
+        // because the first pipe round trip hasn't finished. Input is reset.
+        if (!impl->state.generation) {
+            if (now < impl->refresh.deferUntil) return nullptr;
+            if (impl->refresh.request(now)) Report(impl->model.live() ? "sync 1\n" : "sync 0\n");
+        } else {
+            const bool changed = force || impl->model.dirty || impl->motion;
+            if (!impl->refresh.present(now,changed)) return nullptr;
+            if (!changed) return impl->texture.get();
+        }
+    }
     if (!force && (!impl->model.shown || (!impl->model.dirty && !impl->motion))) return nullptr;
     impl->draw(force);
     return impl->texture.get();

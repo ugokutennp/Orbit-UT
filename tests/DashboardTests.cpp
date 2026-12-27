@@ -1,4 +1,5 @@
 #include "../src/Orbit.Dashboard/PanelModel.h"
+#include "../src/Orbit.Dashboard/PanelRefresh.h"
 #include "../src/Orbit.Dashboard/LivePacket.h"
 #include <cstdlib>
 #include <iostream>
@@ -26,6 +27,22 @@ struct Panel : Model {
         return point("up", r);
     }
 };
+
+void staticPresentation() {
+    PanelRefresh refresh;
+    refresh.open(100);
+    CHECK(refresh.deferUntil == 350 && !refresh.request(599));
+    CHECK(refresh.request(600) && !refresh.request(601));
+    CHECK(refresh.request(2100)); // Lost initial response. No pointer required.
+    CHECK(refresh.present(2110,true) && !refresh.deferUntil);
+    CHECK(!refresh.present(2209,false) && refresh.present(2210,false));
+    CHECK(!refresh.present(2509,false) && refresh.present(2510,false));
+    CHECK(!refresh.present(4009,false) && refresh.present(4010,false));
+    CHECK(refresh.present(4011,true)); // Never rate-limit genuine input or motion.
+    refresh.open(4100);
+    CHECK(!refresh.request(4110) && refresh.present(4110,true));
+    CHECK(refresh.present(4210,false));
+}
 
 void snapshots() {
     Panel p;
@@ -226,14 +243,62 @@ void poses() {
     Panel p;
     LivePacket data;
     CHECK(data.parse("poses 7 3 0.4 1 1 0.1 1.2 -0.1 0 0 0 1",p.state,p.now));
-    CHECK(data.count == 1 && data.session == 3 && data.floor == .4f);
+    CHECK(data.count == 1 && data.session == 3 && data.floor == .4f && !data.floorTracker);
+    CHECK(data.parse("poses 7 3 0.38 0 3",p.state,p.now)); // Source need not still be tracking.
+    CHECK(data.floorTracker == 3 && data.floor == .38f && !data.count);
+    CHECK(data.parse("poses 7 3 0.0 1 1 0.1 1.2 -0.1 0 0 0 1 1",p.state,p.now));
+    CHECK(data.floorTracker == 1 && data.floor == 0.f && data.count == 1);
     for (auto bad : {"poses 6 3 - 0", "poses 7 0 - 1 1 0 0 0 0 0 0 1",
          "poses 7 3 - 1 3 0 0 0 0 0 0 1", "poses 7 3 NaN 0",
+         "poses 7 3 - 0 1", "poses 7 3 0.4 0 0", "poses 7 3 0.4 0 6", "poses 7 3 0.4 0 2 1",
          "poses 7 3 - 1 1 0 0 0 0 0 0 0", "poses 7 3 - 1 1 nan 0 0 0 0 0 1",
          "poses 7 3 - 2 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0 1"})
         CHECK(!data.parse(bad,p.state,p.now+20) && data.count == 1);
     CHECK(data.expire(p.now+501) && data.count == 0);
-    CHECK(data.parse("poses 7 0 - 0",p.state,p.now+510) && !data.floor);
+    CHECK(data.parse("poses 7 0 - 0",p.state,p.now+510) && !data.floor && !data.floorTracker);
+}
+
+void floorCapture() {
+    Panel p;
+    CHECK(p.click(p.liveTab) == "live 1\n" && p.click(p.floor).empty());
+    p.livePoses(3, p.now);
+    CHECK(p.enabled(Action::Floor) && p.point("down", p.floor).empty());
+    p.now += Model::poseLifetime + 1;
+    CHECK(p.point("up", p.floor).empty() && !p.enabled(Action::Floor));
+    p.livePoses(3, p.now);
+    CHECK(p.point("down", p.floor).empty());
+    p.livePoses(4, ++p.now); // Service session changed before release.
+    CHECK(p.point("up", p.floor).empty());
+    CHECK(p.point("down", p.floor).empty());
+    p.livePoses(0, ++p.now); // Tracking lost or scene failed.
+    CHECK(p.point("up", p.floor).empty() && !p.enabled(Action::Floor));
+    p.livePoses(4, ++p.now);
+    CHECK(p.point("down", p.floor).empty());
+    p.receive("state 8 1 1 1 0 1 0 1 1 5 82 0 1 2 1 A123", ++p.now);
+    CHECK(p.point("up", p.floor).empty() && !p.enabled(Action::Floor));
+    p.livePoses(4, ++p.now);
+    CHECK(p.point("down", p.floor).empty());
+    p.livePoses(4, ++p.now); // A fresh pose in the same session preserves a press.
+    CHECK(p.point("up", p.floor) == "floor 8 4\n");
+    CHECK(p.floorPendingUntil && !p.toastUntil && p.click(p.floor).empty());
+    p.receive("notice 1 Floor set from Tracker 1.", ++p.now);
+    CHECK(!p.floorPendingUntil && p.toastUntil && p.message == L"Floor set from Tracker 1.");
+    CHECK(p.click(p.floor) == "floor 8 4\n");
+    p.receive("notice 2 Floor not set. Try again.", ++p.now);
+    CHECK(p.toastUntil && p.level == 2 && p.enabled(Action::Floor));
+    CHECK(p.click(p.floor) == "floor 8 4\n");
+    CHECK(p.click(p.trackersTab) == "live 0\n" && !p.toastUntil && !p.floorPendingUntil);
+    CHECK(p.click(p.find(0)) == "find 8 0\n");
+    p.receive("notice 1 Floor set from Tracker 1.", ++p.now);
+    CHECK(!p.toastUntil && p.pendingUntil);
+    CHECK(p.click(p.liveTab) == "live 1\n" && !p.enabled(Action::Floor));
+    p.livePoses(4, ++p.now);
+    CHECK(p.click(p.floor).empty()); // A tracker command is still pending.
+    p.receive("notice 1 Found", ++p.now);
+    CHECK(!p.toastUntil && !p.pendingUntil && p.enabled(Action::Floor));
+    p.receive("state 9 1 1 1 1 0 0 1 1 5 82 0 1 2 1 A123", ++p.now);
+    p.livePoses(4, ++p.now);
+    CHECK(!p.enabled(Action::Floor) && p.click(p.floor).empty());
 }
 
 void lockAndVisibility() {
@@ -257,6 +322,7 @@ void lockAndVisibility() {
 } // namespace
 
 int main() {
+    staticPresentation();
     snapshots();
     confirmation();
     controls();
@@ -265,6 +331,7 @@ int main() {
     oscSnapshots();
     oscIsolation();
     poses();
+    floorCapture();
     lockAndVisibility();
     std::cout << "Dashboard model tests passed.\n";
 }

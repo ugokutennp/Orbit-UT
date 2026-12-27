@@ -310,6 +310,7 @@ public sealed partial class MainWindow : Window
             _mapping = mapping;
             _setupInstalled = installed;
             _hub = hub;
+            _lastStatusRead = Environment.TickCount64;
             if (changed || _last == null || _last with { Trackers = next.Trackers } != next ||
                 !_last.Trackers.SequenceEqual(next.Trackers))
                 Paint(next);
