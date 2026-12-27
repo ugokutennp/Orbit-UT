@@ -11,11 +11,30 @@ public sealed partial class OscPage : UserControl
 {
     internal event Action<string, int>? StartRequested;
     internal event Action? StopRequested;
+    internal event Action? DestinationChanged;
 
     private (bool Demo, bool Running, int Mask, bool HasFloor, string? Error)? _last;
     private string? _validation;
 
-    public OscPage() => InitializeComponent();
+    public OscPage()
+    {
+        InitializeComponent();
+        OscAddress.TextChanged += (_, _) => DestinationChanged?.Invoke();
+        OscPort.TextChanged += (_, _) => DestinationChanged?.Invoke();
+    }
+
+    internal void Restore(OscDestination saved)
+    {
+        OscAddress.Text = saved.Address;
+        OscPort.Text = saved.Port.ToString(CultureInfo.InvariantCulture);
+    }
+
+    // Use the text currently being edited, including edits made before focus leaves the field.
+    private int TypedPort => int.TryParse(OscPort.Text.Trim(), NumberStyles.None,
+        CultureInfo.InvariantCulture, out int port) ? port : 0;
+
+    internal bool Matches(OscDestination saved) =>
+        saved.Address == OscAddress.Text.Trim() && saved.Port == TypedPort;
 
     internal void Update(bool demo, bool running, int sentMask, bool hasFloor, string? error)
     {
@@ -34,7 +53,7 @@ public sealed partial class OscPage : UserControl
             OscToggle.Content = running ? "Stop sending" : "Start sending";
             OscHint.Text = demo ? "Sending is disabled in demo mode."
                 : running ? "Sending continues while minimized. UDP delivery is unconfirmed."
-                : "Sending continues while minimized and stops when Orbit UT exits.";
+                : "Start sending to save this destination for SteamVR. Sending is off at launch.";
         }
         if (modeChanged || previous?.Mask != mask)
         {
@@ -75,8 +94,8 @@ public sealed partial class OscPage : UserControl
 
         // Validate the typed text, so a malformed edit cannot silently reuse the previous port.
         string address = OscAddress.Text.Trim();
-        bool integer = int.TryParse(OscPort.Text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int port);
-        _validation = !integer || port is < 1 or > 65535 ? "Enter a whole UDP port number from 1 to 65535."
+        int port = TypedPort;
+        _validation = port is < 1 or > 65535 ? "Enter a whole UDP port number from 1 to 65535."
             : !OscSender.IsValidDestination(address, port) ? "Enter a loopback or private LAN IPv4 address."
             : null;
         ShowError(_validation ?? state.Error);

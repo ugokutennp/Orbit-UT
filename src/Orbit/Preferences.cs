@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Orbit.Core;
 
 namespace Orbit;
 
@@ -14,6 +15,7 @@ internal sealed class Preferences
     public bool StartServer { get; set; } = true;
     public bool HideSerial { get; set; } = true;
     public bool TrayOnClose { get; set; }
+    public OscDestination? OscTarget { get; set; }
 
     public static Preferences Load()
     {
@@ -25,6 +27,7 @@ internal sealed class Preferences
                 if (saved != null)
                 {
                     saved.Theme = Math.Clamp(saved.Theme, 0, 2);
+                    if (saved.OscTarget?.IsValid() != true) saved.OscTarget = null;
                     return saved;
                 }
             }

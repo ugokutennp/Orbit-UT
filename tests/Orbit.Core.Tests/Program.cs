@@ -411,8 +411,9 @@ PcMapTests.Run();
 PoseFeedTests.Run();
 TrackerMeshTests.Run();
 OscSenderTests.Run();
+DashboardOscTests.Run();
 SteamVrStartupTests.Run();
-Console.WriteLine("Passed 8 additional suites for geometry, map snapshots, USB, PC analysis, live poses, tracker meshes, OSC and SteamVR startup.");
+Console.WriteLine("Passed 9 additional suites for geometry, map snapshots, USB, PC analysis, live poses, tracker meshes, OSC, dashboard OSC and SteamVR startup.");
 Console.WriteLine($"Passed {tests.Length + deviceChecks + pairingChecks + configChecks + shutdownChecks + slotChecks + setupChecks} tests ({tests.Length} monitoring, {deviceChecks} controls, {pairingChecks} pairing, {configChecks} settings, {shutdownChecks} shutdown, {slotChecks} pairing display, {setupChecks} map setup)");
 
 static void Check(bool condition)

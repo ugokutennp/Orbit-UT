@@ -62,6 +62,8 @@ public sealed partial class MainWindow : Window
         }
 
         Nav.SelectionChanged += OnNavigate;
+        OscPanel.Restore(_prefs.OscTarget ?? OscDestination.Default);
+        OscPanel.DestinationChanged += () => PublishDashboardOsc();
         OscPanel.StartRequested += StartOsc;
         OscPanel.StopRequested += StopOsc;
         LivePanel.FloorChanged += UpdatePoseSource;
@@ -77,6 +79,7 @@ public sealed partial class MainWindow : Window
         {
             ColorsChanged();
             if (Nav.SettingsItem is NavigationViewItem settings) settings.Content = "Settings";
+            StartDashboard();
             if (!_demo && _prefs.StartServer) await StartAsync(true);
             else await RefreshAsync();
             if (!_demo && !_closed) _timer.Start();
@@ -107,6 +110,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
+            _dashboardStop.Cancel();
             _output?.Dispose();
             _output = null;
             _transfer?.Cancel();
@@ -143,15 +147,14 @@ public sealed partial class MainWindow : Window
                         ShowMain();
                         await ExitAsync();
                     }));
-                if (!_tray.Show(_output == null ? "Orbit UT  ·  Click to open or right-click for options"
-                    : "Orbit UT  ·  OSC enabled  ·  Right-click for options"))
+                if (!_tray.Show(TrayTip))
                 {
                     Notify("Couldn't minimize to the system tray. Orbit UT is still running.");
                     return;
                 }
                 _hidden = true;
                 StopMapActivity();
-                if (_output == null) _timer.Stop();
+                if (_output == null && _dashboardOutput == null) _timer.Stop();
                 AppWindow.Hide();
                 return;
             }
@@ -286,7 +289,7 @@ public sealed partial class MainWindow : Window
         _reading = true;
         try
         {
-            var (next, hub, mapping, installed) = _demo ? (Demo.Snapshot, false, false, false) :
+            var (next, hub, mapping, installed) = _demo ? (_simulated ?? Demo.Snapshot, false, false, false) :
                 await Task.Run(() => (_monitor.Read(), TrackerRuntime.HubRunning,
                     TrackerRuntime.MapSetupRunning, TrackerRuntime.MapSetupInstalled));
             if (_closed) return;
@@ -334,6 +337,7 @@ public sealed partial class MainWindow : Window
         {
             _reading = false;
             if (!_closed) UpdatePoseSource();
+            PublishDashboard();
         }
     }
 
@@ -403,6 +407,7 @@ public sealed partial class MainWindow : Window
         PaintPairing();
         foreach (var row in _rows)
             row.SetActionsEnabled(enabled && row.Device != null && TrackerActions.CanControl(_last, row.Device));
+        PublishDashboard();
     }
 
     private void Notify(string message, InfoBarSeverity severity = InfoBarSeverity.Warning)
@@ -446,21 +451,23 @@ public sealed partial class MainWindow : Window
     private async void PowerOffDevice(TrackerState device) =>
         await RequestAsync(TrackerAction.PowerOff, [device], false);
 
-    private async Task RequestAsync(TrackerAction action, TrackerState[] targets, bool all)
+    private async Task<bool> RequestAsync(TrackerAction action, TrackerState[] targets, bool all,
+        bool confirmedInDashboard = false)
     {
-        if (_demo || _closed || _busy || _mapping || _pairing != null || _inDialog || _last == null || _hub || targets.Length == 0) return;
+        if (_demo || _closed || _busy || _mapping || _pairing != null || _inDialog || _last == null || _hub || targets.Length == 0) return false;
         var shown = _last;
-        if (!targets.All(t => TrackerActions.CanControl(shown, t))) return;
+        if (!targets.All(t => TrackerActions.CanControl(shown, t))) return false;
         var names = targets.Select(t => TrackerRow.NameFor(t)).ToArray();
-        if (action == TrackerAction.PowerOff)
+        if (action == TrackerAction.PowerOff && !confirmedInDashboard)
         {
             string title = all ? "Power off all trackers?" : "Power off this tracker?";
             string caption = all ? "Power off all" : "Power off";
             string devices = string.Join("\n", names.Select(name => $"•  {name}"));
             if (!await AskAsync(title, $"Tracking will stop for the following devices.\n\n{devices}\n\nTurn them back on with their power buttons.", caption, true))
-                return;
+                return false;
         }
-        if (_closed || _busy) return;
+        if (_closed || _busy) return false;
+        bool completed = false;
         _busy = true;
         Banner.IsOpen = false;
         SetButtons();
@@ -477,9 +484,10 @@ public sealed partial class MainWindow : Window
                 }
                 TrackerActions.Send(_monitor, shown, targets, action, () => TrackerRuntime.DeviceBusy);
             });
-            if (_closed) return;
+            if (_closed) return false;
             if (action == TrackerAction.Find)
             {
+                completed = true;
                 Notify($"Find signal sent to {names[0]}. Look for the flashing LED.", InfoBarSeverity.Informational);
                 await Task.Delay(1100);
             }
@@ -498,6 +506,7 @@ public sealed partial class MainWindow : Window
                 }
                 if (!_closed)
                 {
+                    completed = pending.Count == 0;
                     if (pending.Count == 0) Notify(targets.Length == 1 ? $"{names[0]} disconnected." :
                         $"{targets.Length} trackers disconnected.", InfoBarSeverity.Success);
                     else Notify($"Could not confirm disconnection for {pending.Count} of {targets.Length}. Check the LEDs.");
@@ -518,12 +527,14 @@ public sealed partial class MainWindow : Window
             if (!_closed) SetButtons();
         }
         await RefreshAsync();
+        return completed;
     }
 
     private async Task<bool> AskAsync(string title, object content, string? accept, bool safeDefault = false)
     {
         if (_inDialog || _closed) return false;
         _inDialog = true;
+        PublishDashboard();
         try
         {
             var dialog = new ContentDialog
@@ -543,7 +554,7 @@ public sealed partial class MainWindow : Window
             if (!_closed) Notify("Couldn't open the dialog. Please try again.");
             return false;
         }
-        finally { _inDialog = false; }
+        finally { _inDialog = false; PublishDashboard(); }
     }
 
     private static TextBlock Hint(string value) => new()

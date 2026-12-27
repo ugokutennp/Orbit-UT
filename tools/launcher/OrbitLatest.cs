@@ -70,6 +70,9 @@ internal static class OrbitLatest
                 || !IsRegularFile(Path.Combine(folder.FullName, "LiveView.xbf"))
                 || !IsRegularFile(Path.Combine(folder.FullName, "MapView.xbf")))) return false;
             if (!MatchesProduct(info, renamed ? "Orbit UT" : "Orbit Tracker", version)) return false;
+            if (renamed && version >= new Version(0, 5, 5) &&
+                (!IsRegularFile(Path.Combine(folder.FullName, "Orbit.Dashboard.exe")) ||
+                 !IsRegularFile(Path.Combine(folder.FullName, "Assets", "OrbitDashboard.png")))) return false;
 
             string zip = folder.FullName + ".zip";
             if (!File.Exists(zip)) return true;

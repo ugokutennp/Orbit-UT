@@ -16,7 +16,9 @@ public partial class App : Application
         var arguments = Environment.GetCommandLineArgs();
         bool demo = arguments.Contains("--demo");
         // Let the updated UI observe an existing 0.1.0 session without stopping its server.
-        var signal = demo ? @"Local\OrbitTracker.Demo.Window" : @"Local\OrbitTracker.Desktop.Window";
+        var signal = !demo ? @"Local\OrbitTracker.Desktop.Window"
+            : arguments.Contains("--dashboard-preview") ? @"Local\OrbitTracker.DashboardPreview.Window"
+            : @"Local\OrbitTracker.DashboardDemo.Window";
         _activate = new EventWaitHandle(false, EventResetMode.AutoReset, signal, out var first);
         if (!first)
         {

@@ -182,10 +182,7 @@ public sealed partial class LiveView : UserControl
             _visible=3;
             // Static reference poses, with a slow turn to preview orientation updates.
             float t=(Environment.TickCount64%360000)/1000f;
-            _positions[0]=new(-.23f,.89f,.04f);
-            _positions[1]=new(.22f,.95f,-.05f);
-            _orientations[0]=Quaternion.CreateFromYawPitchRoll(-.28f+.32f*MathF.Sin(t),.64f,.16f)*LocalModelTurn;
-            _orientations[1]=Quaternion.CreateFromYawPitchRoll(.8f,.25f+.24f*MathF.Sin(t*1.3f),-.3f)*LocalModelTurn;
+            for (int i=0; i<2; ++i) (_positions[i],_orientations[i])=Demo.Pose(i,t);
         }
         else
         {

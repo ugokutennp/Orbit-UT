@@ -14,9 +14,9 @@
                             <TextBox x:Name="OscAddress" AutomationProperties.AutomationId="OscAddress"
                                      Header="IPv4 address" Text="127.0.0.1" IsSpellCheckEnabled="False"
                                      IsTextPredictionEnabled="False"/>
-                            <NumberBox x:Name="OscPort" AutomationProperties.AutomationId="OscPort"
-                                       Grid.Column="1" Header="UDP port" Value="9000" Minimum="1" Maximum="65535"
-                                       ValidationMode="Disabled" SpinButtonPlacementMode="Hidden"/>
+                            <TextBox x:Name="OscPort" AutomationProperties.AutomationId="OscPort"
+                                     Grid.Column="1" Header="UDP port" Text="9000" InputScope="Number"
+                                     IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"/>
                         </Grid>
                         <TextBlock Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"
                                    Text="Use 127.0.0.1 for this PC. A private LAN address sends tracker positions and rotations to that device over unencrypted UDP."/>

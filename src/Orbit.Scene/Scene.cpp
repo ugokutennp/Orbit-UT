@@ -1,5 +1,5 @@
-// Small, native Direct3D 11 renderer for WinUI 3. All poses and camera math
-// live in C#. The renderer never opens a device, file or network connection.
+// Native Direct3D 11 renderer shared by desktop Live and the VR dashboard.
+// The host supplies the camera, poses and assets for both output paths.
 #include <windows.h>
 #include <wrl/client.h>
 #include <dxgi1_3.h>
@@ -20,7 +20,7 @@ static constexpr UINT FrameBytes = 140 * sizeof(float);
 static constexpr DXGI_FORMAT Format = DXGI_FORMAT_B8G8R8A8_UNORM;
 struct Scene {
     ComPtr<ID3D11Device> device;
-    ComPtr<ID3D11DeviceContext> context;
+    ComPtr<ID3D11DeviceContext> context, dashboard;
     ComPtr<IDXGISwapChain2> chain;
     ComPtr<PanelNative> panel;
     ComPtr<ID3D11Texture2D> back, multisample;
@@ -36,13 +36,20 @@ struct Scene {
     UINT vertices = 0, width = 0, height = 0, samples = 1;
     float dpi = 0;
 
-    void setup() {
-        D3D_FEATURE_LEVEL fl = D3D_FEATURE_LEVEL_11_0;
-        check(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-            &fl,1,D3D11_SDK_VERSION,&device,nullptr,&context));
-        UINT a=0,b=0;
-        if (SUCCEEDED(device->CheckMultisampleQualityLevels(Format,4,&a)) &&
-            SUCCEEDED(device->CheckMultisampleQualityLevels(DXGI_FORMAT_D24_UNORM_S8_UINT,4,&b)) && a && b) samples=4;
+    void setup(ID3D11Device* supplied = nullptr) {
+        if (supplied) {
+            // Record independently of Direct2D's state on the headset adapter.
+            device = supplied;
+            device->GetImmediateContext(&dashboard);
+            check(device->CreateDeferredContext(0,&context));
+        } else {
+            D3D_FEATURE_LEVEL fl = D3D_FEATURE_LEVEL_11_0;
+            check(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+                &fl,1,D3D11_SDK_VERSION,&device,nullptr,&context));
+            UINT a=0,b=0;
+            if (SUCCEEDED(device->CheckMultisampleQualityLevels(Format,4,&a)) &&
+                SUCCEEDED(device->CheckMultisampleQualityLevels(DXGI_FORMAT_D24_UNORM_S8_UINT,4,&b)) && a && b) samples=4;
+        }
         check(device->CreateVertexShader(sRoomVS,sizeof(sRoomVS),nullptr,&roomVS));
         check(device->CreateVertexShader(sBodyVS,sizeof(sBodyVS),nullptr,&bodyVS));
         check(device->CreatePixelShader(sRoomPS,sizeof(sRoomPS),nullptr,&roomPS));
@@ -125,13 +132,16 @@ struct Scene {
         DXGI_MATRIX_3X2_F transform{1/scale,0,0,1/scale,0,0};
         check(chain->SetMatrixTransform(&transform));
         check(chain->GetBuffer(0,IID_PPV_ARGS(&back)));
+        createTargets();
+    }
+
+    void createTargets() {
         D3D11_TEXTURE2D_DESC td{};
-        td.Width=w; td.Height=h; td.MipLevels=td.ArraySize=1;
+        td.Width=width; td.Height=height; td.MipLevels=td.ArraySize=1;
         td.SampleDesc.Count=samples;
-        if(samples>1) {
-            td.Format=Format; td.BindFlags=D3D11_BIND_RENDER_TARGET;
-            check(device->CreateTexture2D(&td,nullptr,&multisample));
-        }
+        td.Format=Format; td.BindFlags=D3D11_BIND_RENDER_TARGET;
+        if(dashboard) check(device->CreateTexture2D(&td,nullptr,&back));
+        if(samples>1) check(device->CreateTexture2D(&td,nullptr,&multisample));
         check(device->CreateRenderTargetView(samples>1 ? multisample.Get() : back.Get(),nullptr,&target));
         td.Format=DXGI_FORMAT_D24_UNORM_S8_UINT;
         td.BindFlags=D3D11_BIND_DEPTH_STENCIL;
@@ -169,6 +179,13 @@ struct Scene {
         }
         context->OMSetRenderTargets(0,nullptr,nullptr);
         if(samples>1) context->ResolveSubresource(back.Get(),0,multisample.Get(),0,Format);
+        if (dashboard) {
+            ComPtr<ID3D11CommandList> commands;
+            HRESULT hr = context->FinishCommandList(FALSE,&commands);
+            if (FAILED(hr)) return hr;
+            dashboard->ExecuteCommandList(commands.Get(),TRUE);
+            return S_OK;
+        }
         HRESULT hr=chain->Present(0,DXGI_PRESENT_DO_NOT_WAIT);
         return hr==DXGI_ERROR_WAS_STILL_DRAWING ? S_FALSE : hr;
     }
@@ -188,13 +205,27 @@ API HRESULT SceneCreate(Scene** result) noexcept {
         return S_OK;
     } catch(HRESULT e) {return e;} catch(...) {return E_FAIL;}
 }
+// The returned texture is borrowed for the lifetime of the scene.
+API HRESULT SceneCreateOffscreen(ID3D11Device* device,UINT w,UINT h,Scene** result,ID3D11Texture2D** image) noexcept {
+    if (!device || !result || !image || !w || !h || w>8192 || h>8192) return E_INVALIDARG;
+    try {
+        auto s=std::make_unique<Scene>();
+        s->setup(device);
+        s->width=w;
+        s->height=h;
+        s->createTargets();
+        *image=s->back.Get();
+        *result=s.release();
+        return S_OK;
+    } catch(HRESULT e) {return e;} catch(...) {return E_FAIL;}
+}
 API HRESULT SceneMesh(Scene* s, const void* data, UINT n, const BYTE* image, const BYTE* spec, UINT side) noexcept {
     if (!s || !data || !image || !spec || n<3 || n>3000000 || side<1 || side>4096) return E_INVALIDARG;
     try {s->load(data,n,image,spec,side); return S_OK;}
     catch(HRESULT e) {return e;} catch(...) {return E_FAIL;}
 }
 API HRESULT SceneSize(Scene* s,IUnknown* panel,UINT w,UINT h,float scale) noexcept {
-    if (!s || !panel || w<1 || h<1 || w>8192 || h>8192 || !(scale>0)) return E_INVALIDARG;
+    if (!s || s->dashboard || !panel || w<1 || h<1 || w>8192 || h>8192 || !(scale>0)) return E_INVALIDARG;
     try {s->attach(panel,w,h,scale);return S_OK;}
     catch(HRESULT e) {return e;} catch(...) {return E_FAIL;}
 }

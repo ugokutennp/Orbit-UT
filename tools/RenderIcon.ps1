@@ -98,3 +98,9 @@ try {
     }
     foreach ($entry in $images) { $writer.Write([byte[]]$entry) }
 } finally { $writer.Dispose(); $stream.Dispose() }
+
+# SteamVR supplies the button margins. Keep the artwork at full bleed.
+$vr = Join-Path $PSScriptRoot 'OrbitDashboard.svg'
+$thumbnail = Join-Path $OutputDirectory 'OrbitDashboard.png'
+& $Inkscape $vr --export-area-page --export-type=png --export-background-opacity=0 --export-width=512 --export-height=512 "--export-filename=$thumbnail"
+if ($LASTEXITCODE -ne 0) { throw "Inkscape exited with code $LASTEXITCODE" }

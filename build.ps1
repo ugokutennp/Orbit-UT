@@ -48,7 +48,7 @@ try {
         if (!(Test-Path -LiteralPath (Join-Path $destinationPath $required))) { throw "Missing $required" }
     }
     if (!(Test-Path -LiteralPath (Join-Path $destinationPath 'MapView.xbf'))) { throw 'Missing MapView.xbf' }
-    foreach ($file in 'LiveView.xbf','OscPage.xbf','Orbit.Scene.dll','GETTING-STARTED.txt','LICENSE','THIRD-PARTY.md') {
+    foreach ($file in 'LiveView.xbf','OscPage.xbf','Orbit.Scene.dll','Orbit.Dashboard.exe','Assets\OrbitDashboard.png','Notices\openvr\LICENSE','GETTING-STARTED.txt','LICENSE','THIRD-PARTY.md') {
         if (!(Test-Path -LiteralPath (Join-Path $destinationPath $file))) { throw "Missing $file" }
     }
     $releaseVersion = ([xml](Get-Content -LiteralPath $app -Raw)).Project.PropertyGroup.Version

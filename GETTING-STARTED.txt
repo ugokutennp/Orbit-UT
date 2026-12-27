@@ -1,4 +1,4 @@
-Orbit UT 0.5.4  |  Windows x64  |  Unofficial preview
+Orbit UT 0.5.5  |  Windows x64
 
 BEFORE YOU CLOSE THE WINDOW
 
@@ -16,12 +16,43 @@ FIRST RUN
 1. Install HTC's VIVE Ultimate Tracker service and driver for Windows.
    https://www.vive.com/us/setup/vive-ultimate-tracker/
 2. Close VIVE Hub and connect the VIVE Wireless Dongle.
-3. Extract the entire ZIP and run Orbit.exe. This preview is unsigned.
+3. Extract the entire ZIP and run Orbit.exe. This build is unsigned.
    The .NET and Windows App SDK runtimes are included.
 4. Turn on your paired trackers. Orbit UT starts HTC's tracker server by
    default. Start SteamVR separately if you use it for play.
 
-To try the interface with simulated devices, run Orbit.exe --demo.
+If an earlier copy of Orbit UT is running, launching Orbit.exe restores
+that window. Exit the old copy before switching versions. This powers off
+connected trackers.
+
+STEAMVR DASHBOARD
+
+Start Orbit.exe and SteamVR in either order. The Orbit UT icon appears
+automatically on the SteamVR dashboard bar. Select it to open the panel
+even when the desktop window is minimized or in the tray. Closing SteamVR
+leaves Orbit UT running. Startup registration is optional.
+
+In Trackers, select Find to flash an LED. Select Power off or Power off all
+and confirm in VR. Device controls pause during pairing, map setup and
+desktop dialogs.
+
+Select Live for a 3D view. Drag with the trigger to rotate and scroll to
+zoom. Top looks down and Fit all brings the trackers back into view. Live
+uses the floor height set on the PC, or a reference grid if unset. Only
+trackers with a current pose appear. Leaving Live or hiding the dashboard
+stops updates to the VR scene.
+
+Open OSC next to Trackers and Live to see the destination, routes and
+sending status. Select Start sending to use 127.0.0.1:9000 right away.
+Select Stop sending to end the stream. Use the PC to edit the destination,
+pair trackers, manage maps or change settings.
+
+To try the dashboard without trackers, double-click Orbit.Dashboard.exe
+for a desktop preview or run Orbit.exe --demo with SteamVR for a headset
+demo. Both simulate controls and OSC without sending hardware commands
+or OSC packets. Reset demo restores the simulated trackers. Only one Orbit
+UT panel can run in SteamVR at a time. Close the headset demo before
+switching to real devices.
 
 OPTIONAL STEAMVR STARTUP
 
@@ -69,13 +100,14 @@ the tracker server, or opening HTC map setup, clears it.
 Live requires Direct3D 11. If HTC's local models are missing, numbers show
 each tracker's position. The renderer targets 60 fps. The counter measures
 frames displayed per second. Tracker updates may arrive at a different rate.
-Leaving Live or minimizing the app stops rendering. If OSC is active,
-Orbit UT keeps receiving tracker updates for the sender.
+Leaving desktop Live or minimizing the app stops desktop rendering. VR Live
+and OSC can keep receiving tracker updates independently.
 
-OSC FOR VRCHAT
+OSC
 
-Sending is off at launch. Opening the OSC page sends no packets. Demo mode
-disables sending.
+Orbit UT sends poses to VRChat or another OSC receiver without requiring
+SteamVR. Sending is off at every launch. Opening the OSC page sends no
+packets.
 
 1. Enable OSC in VRChat's Action Menu. Optionally use Set floor in Live.
 2. Open OSC. For this PC, keep 127.0.0.1 (localhost) and UDP port 9000.
@@ -85,9 +117,23 @@ disables sending.
    full-body tracking in VRChat. Orbit UT does not automatically align the
    trackers with your headset.
 
-Waiting for tracking means no fresh, confirmed poses are available. The
-Sending count shows how many trackers Orbit UT sent data for. The app cannot
-verify that a receiver is listening or that packets arrived.
+The OSC tab in SteamVR is available from the first launch. The headset
+and PC control the same stream. You can stop sending even while a tracker
+operation is in progress. Orbit UT saves the address and port locally when
+sending starts.
+
+To change the destination, stop sending and edit it on the PC. Starting
+from VR is disabled until you select Start sending on the PC to use the
+new destination or undo the edits.
+
+  Off                    The sender is stopped.
+  Waiting for tracking   The sender has no fresh, confirmed poses.
+  Sending N trackers     Orbit UT sent data for this many trackers.
+  Check PC               Review the destination on the PC.
+  Send failed            Check the error on the PC's OSC page.
+
+These statuses describe the local sender. Only the receiving app can
+confirm that packets arrived.
 
 Sending continues across tabs, while minimized and in the tray. It pauses
 during HTC map setup and map transfers. Select Stop sending to end the
@@ -183,9 +229,9 @@ https://www.vive.com/us/support/ultimate-tracker/category_howto/setting-power-fr
 PRIVACY AND COMPATIBILITY
 
 Orbit UT stores preferences in %LOCALAPPDATA%\OrbitTracker\settings.json.
-Keep settings, tracker logs and serial numbers private. OSC shares tracker
-positions and rotations only after you select Start sending. Orbit UT does
-not upload maps or logs. HTC and Steam software follow their own settings.
+Keep settings, OSC destinations, tracker logs and serial numbers private.
+OSC shares poses only when you start sending on the PC or in VR. Orbit UT
+does not upload maps or logs. HTC and Steam software follow their own settings.
 
 HTC updates may affect compatibility. Exit Orbit UT and use HTC's official
 tools for firmware updates.

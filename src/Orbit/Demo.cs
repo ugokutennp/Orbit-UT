@@ -1,10 +1,20 @@
 using Orbit.Core;
+using System.Numerics;
 
 namespace Orbit;
 
 // Isolated UI preview for contributors. No device actions or config reads.
 internal static class Demo
 {
+    // Match the raw HTC orientation used by desktop and dashboard renderers.
+    internal static (Vector3 Position, Quaternion Orientation) Pose(int index, float t)
+    {
+        Quaternion turn = new(1,0,0,0);
+        return index == 0
+            ? (new(-.23f,.89f,.04f), Quaternion.CreateFromYawPitchRoll(-.28f+.32f*MathF.Sin(t),.64f,.16f)*turn)
+            : (new(.22f,.95f,-.05f), Quaternion.CreateFromYawPitchRoll(.8f,.25f+.24f*MathF.Sin(t*1.3f),-.3f)*turn);
+    }
+
     internal static MapGeometry Map()
     {
         var rng = new Random(37);

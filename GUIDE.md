@@ -2,10 +2,30 @@
 
 [Download and setup](README.md) · [Quick start](GETTING-STARTED.txt) · [Build from source](#build-from-source)
 
+This guide covers the 0.5.5 source build. The [0.5.3 pre-release](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.3) predates the SteamVR dashboard and startup registration.
+
 > [!WARNING]
 > **Exiting Orbit UT sends a power-off command to every connected tracker without a confirmation prompt.** By default, the window's close button also exits. To keep tracking during play, minimize the window or enable **Settings → Minimize to the system tray on close** and select **Save**.
 
 Click the notification area icon to restore the window. Right-click it to choose **Open Orbit UT** or **Exit Orbit UT and power off all connected trackers**. If [OSC](#osc) is active, sending continues while the window is minimized or hidden in the tray.
+
+## SteamVR dashboard
+
+Start `Orbit.exe` and SteamVR in either order. Orbit UT adds its icon to the SteamVR dashboard bar automatically. Select it to open the panel. [Startup registration](#steamvr-startup) is optional and only controls whether SteamVR launches Orbit UT for you.
+
+**Trackers** shows up to five devices, including battery levels, tracking and map status, and the current master. Select **Find** to flash a tracker’s LED. Select **Power off** or **Power off all** and confirm in VR. If the target devices change, Orbit UT cancels the confirmation. Use **Start server** if the tracker server is stopped.
+
+**Live** shows the same tracker models and floor height as the desktop app. Point at the scene and drag with the trigger to rotate, or scroll to zoom. **Top** and **Fit all** change only the VR camera. [Set the floor](#set-the-floor) on the PC. Only trackers with valid poses appear. If a model is missing, the tracker number marks its position.
+
+**[OSC](#osc-in-vr)** shows the destination, tracker routes and sending status. You can start or stop sending from the headset on the first run. Use the PC to change the destination.
+
+The dashboard renders directly from tracker data and follows the desktop setting for serial suffixes. It works when Orbit UT is minimized or in the tray. Leaving **Live** or hiding the dashboard stops updates to the VR scene. Desktop Live and OSC can continue independently. Closing SteamVR leaves Orbit UT running.
+
+### Try the dashboard without trackers
+
+Double-click `Orbit.Dashboard.exe` for a desktop preview without SteamVR. For a headset demo, run `Orbit.exe --demo` with SteamVR. Both demos simulate device controls and OSC without sending hardware commands or OSC packets. **Reset demo** brings the simulated trackers back after a power-off.
+
+SteamVR can show only one Orbit UT panel at a time. Close the headset demo before switching to real devices. If a previous version of Orbit UT is already running, opening a new version restores the existing window. **Exiting the old version powers off connected trackers.**
 
 ## Trackers
 
@@ -40,7 +60,7 @@ The height survives camera changes, **Fit all**, tab changes and minimization. R
 
 ### Tracking and rendering
 
-Live and OSC share a connection to HTC's local `TrackerNamedPipe` and discard samples older than 750 ms. Leaving Live or minimizing Orbit UT stops rendering and releases graphics resources. The connection stays open only if OSC still needs it. HTC updates may change this undocumented interface.
+Desktop Live, VR Live and OSC share a connection to HTC's local `TrackerNamedPipe` and discard samples older than 750 ms. Leaving desktop Live or minimizing Orbit UT stops desktop rendering and releases its graphics resources. The connection stays open while VR Live or OSC needs it. HTC updates may change this undocumented interface.
 
 The Direct3D 11 renderer uses a WinUI 3 `SwapChainPanel` and targets 60 fps. The counter measures frames successfully presented per second. The tracker server can send position updates at a different rate. Orbit UT loads the models and textures from the installed HTC driver. If they are unavailable, numbered labels still show the positions.
 
@@ -48,16 +68,30 @@ Try `Orbit.exe --demo --live` to view simulated poses.
 
 ## OSC
 
-Orbit UT can send positions and rotations directly to VRChat using Open Sound Control (OSC). Sending is off at launch and disabled in demo mode. Opening the OSC page sends no packets.
+Orbit UT can send positions and rotations directly to VRChat or another Open Sound Control (OSC) receiver without SteamVR. Sending is off at every launch. Opening the OSC page sends no packets. The dashboard demo simulates sending.
 
 1. Enable OSC in VRChat's Action Menu. See [VRChat's OSC tracker guide](https://docs.vrchat.com/docs/osc-trackers).
 2. Optionally use **Live → Set floor** to choose zero height before calibration.
 3. Open **OSC**. For VRChat on this PC, keep the default IPv4 address `127.0.0.1` (localhost) and UDP port `9000`. For another device, enter its private LAN IPv4 address and listening port (1–65535). **UDP traffic is unencrypted.** Use a trusted network and check the destination before sending.
 4. Select **Start sending**. Check the active tracker numbers and routes, then calibrate full-body tracking in VRChat. Orbit UT does not automatically align your trackers with your headset.
 
-**Waiting for tracking** means there are no fresh poses from connected devices with confirmed tracking. **Sending** counts trackers for which Orbit UT sent packets. UDP provides no delivery confirmation. Orbit UT cannot verify that VRChat is listening or receiving data.
-
 Sending continues across tabs and while minimized, including in the tray. It pauses during HTC map setup and map transfers. Select **Stop sending** to end the stream or change the destination. Exiting Orbit UT stops sending and issues a power-off command to every connected tracker.
+
+### OSC in VR
+
+Open **OSC** next to **Trackers** and **Live**. On first launch, the destination defaults to `127.0.0.1:9000`. Check the destination, select **Start sending** and review the routes and status in VR. The headset and desktop control the same stream. **Stop sending** remains available during tracker operations.
+
+To change the address or port, stop sending and edit the destination on the PC. Starting from VR is disabled until you select **Start sending** on the PC to use the new destination or undo the edits. Orbit UT saves the destination locally when sending starts. On the next launch the address and port are ready, but sending stays off.
+
+| VR status | Meaning |
+| --- | --- |
+| Off | The sender is stopped. This is the default at every launch. |
+| Waiting for tracking | The sender is running but has no fresh, confirmed poses. |
+| Sending N trackers | Orbit UT sent packets for this many trackers. UDP does not confirm delivery. |
+| Check PC | Review the destination on the PC. Start sending there to accept edits, or undo them. |
+| Send failed | Check the error on the PC’s OSC page. |
+
+These statuses describe the local sender. Check the receiving app to confirm packets arrived.
 
 ### Check reception without VRChat
 
@@ -143,19 +177,19 @@ Orbit UT uses OpenVR's application registration API. It keeps a launcher and a m
 - Orbit UT can start HTC's `ViveTrackerServer.exe` directly. If VIVE Hub or a tracker server is already running, Orbit UT avoids starting a second server. A server started by Orbit UT stops with it. Orbit UT never force-quits external processes.
 - The app reads registration data and server and dongle logs under `%ProgramData%\HTC\ViveSoftware\ViveUltimateTracker`. It does not upload these logs or maps.
 - Tracker settings live in the JSON file `config\Config.ini` under that folder. Orbit UT preserves unrelated fields, backs up the previous file as `Config.ini.orbit.bak` and cancels the save if the file changed since it was read.
-- Orbit UT stores its own preferences in `%LOCALAPPDATA%\OrbitTracker\settings.json`.
+- Orbit UT stores its preferences in `%LOCALAPPDATA%\OrbitTracker\settings.json`. The last successful OSC destination is saved locally. Keep it private when reporting issues.
 - HTC updates can affect compatibility. Exit Orbit UT and use HTC's official tools for firmware updates.
 
 ## Build from source
 
-On Windows x64, install the .NET 10 SDK, PowerShell 7.2 or later, Visual Studio 2022 C++ x64 build tools and the Windows SDK with `fxc`. In a regular PowerShell session, run these commands from the repository root.
+On Windows x64, install the .NET 10 SDK, PowerShell 7.2 or later, Visual Studio C++ x64 build tools with C++20 support and the Windows 11 SDK with C++/WinRT headers and `fxc`. Run these commands from the repository root in PowerShell 7.
 
 ```powershell
 .\build.ps1
 .\artifacts\Orbit-UT-win-x64\Orbit.exe --demo
 ```
 
-The first restore needs access to NuGet.org. The script restores locked dependencies, runs tests with synthetic data, builds the renderer through `tools/Build-Scene.ps1` and publishes an x64 folder with the .NET and Windows App SDK runtimes. Choose an empty destination for a second build.
+The first restore needs access to NuGet.org. The script restores locked dependencies, runs tests with synthetic data, builds the renderer through `tools/Build-Scene.ps1` and publishes an x64 folder with the .NET and Windows App SDK runtimes. The native dashboard build runs `tests/DashboardTests.cpp` through `tools/Build-Dashboard.ps1`. Choose an empty destination for a second build.
 
 ```powershell
 .\build.ps1 -Destination .\artifacts\second-build
@@ -163,6 +197,8 @@ dotnet run --project tests\Orbit.Core.Tests -c Release
 ```
 
 `Orbit.slnx` includes the WinUI application, core library and tests. The default tests leave hardware alone. To print aggregate counts from the running system, use `dotnet run --project tests\Orbit.Core.Tests -c Release -- --live`.
+
+The build uses [Valve’s OpenVR header](src/Orbit.Dashboard/vendor/openvr.h) under its [own license](src/Orbit.Dashboard/vendor/LICENSE). SteamVR supplies the runtime on the user’s PC. Keep the `Notices` folder and [third-party notices](THIRD-PARTY.md) with the build when redistributing it.
 
 The radar icon in [tools/Orbit.svg](tools/Orbit.svg) uses a 48 × 48 grid based on [Microsoft's app icon guidance](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-design). Standard builds use the included PNG and ICO. To regenerate them, install Inkscape and run `.\tools\RenderIcon.ps1`. Use `-Inkscape` to specify a custom path to `inkscape.com`. The script produces a transparent title-bar PNG and an ICO containing 15 sizes from 16 to 256 pixels.
 
