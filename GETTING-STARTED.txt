@@ -1,4 +1,4 @@
-Orbit UT 0.5.7  |  Local build  |  Windows x64
+Orbit UT 0.5.7  |  Windows x64
 
 BEFORE YOU CLOSE THE WINDOW
 

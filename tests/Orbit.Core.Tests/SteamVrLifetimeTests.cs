@@ -41,5 +41,15 @@ internal static class SteamVrLifetimeTests
         Check(session.HasStopped(false, 49000));
         Check(session.HasStopped(false, 50000)); // deferral for map setup
         Check(!session.HasStopped(true, 51000)); // restarted while deferred
+        Check(!session.HasStopped(false, 52000));
+        session.DismissExit(); // manual exit warning cancelled during the grace period
+        Check(!session.HasStopped(false, 60000));
+        Check(!session.HasStopped(null, 61000));
+        Check(!session.HasStopped(false, 72000));
+        Check(!session.HasStopped(true, 73000));
+        Check(!session.HasStopped(false, 74000));
+        Check(session.HasStopped(false, 79000));
+        session.DismissExit(); // cancellation while automatic exit is already due
+        Check(!session.HasStopped(false, 80000));
     }
 }

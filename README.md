@@ -4,9 +4,9 @@
 
 Check battery levels, locate a tracker by flashing its LED, and view live poses from up to five VIVE Ultimate Trackers. Orbit UT runs on Windows 11 x64 and uses HTC’s installed tracker service. You can leave VIVE Hub closed.
 
-**[Download 0.5.6 pre-release for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.6/Orbit-UT-0.5.6-win-x64.zip)** · [Release notes and checksum](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.6) · [User guide](GUIDE.md)
+**[Download 0.5.7 pre-release for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.7/Orbit-UT-0.5.7-win-x64.zip)** · [Release notes and checksum](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.7) · [User guide](GUIDE.md)
 
-The public 0.5.6 download includes the [SteamVR dashboard](#steamvr-dashboard). The [0.5.7 source build](GUIDE.md#build-from-source) adds [automatic exit with SteamVR](GUIDE.md#steamvr-startup) and a setting to leave trackers powered on when Orbit UT exits.
+**New in 0.5.7** · Orbit UT can [exit with SteamVR](GUIDE.md#steamvr-startup). You can also choose [whether to power off connected trackers on exit](GUIDE.md#exit-behavior).
 
 > [!IMPORTANT]
 > **By default, exiting Orbit UT sends a power-off command to every connected tracker.** In 0.5.7, clear **Settings → Orbit UT → Power off connected trackers on exit** and select **Save** to exit without sending that command. To keep Orbit UT running when you press ×, enable **Minimize to the system tray on close** and save.

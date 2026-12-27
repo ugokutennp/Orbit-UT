@@ -21,6 +21,7 @@ public sealed partial class MainWindow : Window
     private readonly nint _hwnd;
     private TrackerSnapshot? _last;
     private ContentDialog? _question;
+    private readonly SteamVrLifetime? _steamVrSession;
     private TrayIcon? _tray;
     private bool _reading, _busy, _closed, _inDialog, _hidden, _exiting, _hub, _mapping, _setupInstalled;
 
@@ -75,7 +76,11 @@ public sealed partial class MainWindow : Window
             ApplyPreferences();
         };
         ApplyPreferences();
-        if (!_demo && steamVrStartup) _ = WatchSteamVrAsync(_dashboardStop.Token);
+        if (!_demo && steamVrStartup)
+        {
+            _steamVrSession = new SteamVrLifetime();
+            _ = WatchSteamVrAsync(_steamVrSession, _dashboardStop.Token);
+        }
         Root.ActualThemeChanged += (_, _) => ColorsChanged();
         Root.Loaded += async (_, _) =>
         {
@@ -167,9 +172,8 @@ public sealed partial class MainWindow : Window
 
     private async void OnExit(object sender, RoutedEventArgs e) => await ExitAsync();
 
-    private async Task WatchSteamVrAsync(CancellationToken stop)
+    private async Task WatchSteamVrAsync(SteamVrLifetime session, CancellationToken stop)
     {
-        var session = new SteamVrLifetime();
         try
         {
             while (!stop.IsCancellationRequested)
@@ -226,6 +230,7 @@ public sealed partial class MainWindow : Window
             if (problem != null && automatic) ShowMain();
             if (problem != null && !await AskAsync("Exit anyway?", problem, "Exit Orbit UT", true))
             {
+                _steamVrSession?.DismissExit();
                 _busy = false;
                 ExitButton.Content = "Exit Orbit UT";
                 SetButtons();

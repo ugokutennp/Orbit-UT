@@ -27,6 +27,15 @@ internal sealed class SteamVrLifetime
         }
     }
 
+    // A manual exit can overlap the grace period or a deferred automatic exit.
+    // After a cancelled shutdown warning require a fresh observation of SteamVR
+    // running before another stop can trigger a power request.
+    internal void DismissExit()
+    {
+        _seen = false;
+        _missingSince = null;
+    }
+
     internal bool HasStopped(bool? running, long now)
     {
         if (running == true) _seen = true;

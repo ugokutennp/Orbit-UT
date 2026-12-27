@@ -2,7 +2,7 @@
 
 [Download and setup](README.md) · [Quick start](GETTING-STARTED.txt) · [Build from source](#build-from-source)
 
-This guide covers the public [Orbit UT 0.5.6 download for Windows 11 x64](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.6) and the current 0.5.7 source build.
+This guide covers [Orbit UT 0.5.7 for Windows 11 x64](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.7).
 
 > [!WARNING]
 > **By default, exiting Orbit UT sends a power-off command to every connected tracker without asking first.** In 0.5.7, you can [turn this off](#exit-behavior). If Orbit UT cannot confirm shutdown, it asks whether to exit anyway.
