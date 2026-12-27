@@ -4,9 +4,9 @@
 
 Check battery levels, locate a tracker by flashing its LED, and view live poses from up to five VIVE Ultimate Trackers. Orbit UT runs on Windows 11 x64 and uses HTC’s installed tracker service. You can leave VIVE Hub closed.
 
-**[Download 0.5.3 pre-release for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.3/Orbit-UT-0.5.3-win-x64.zip)** · [Release notes and checksums](https://github.com/ugokutennp/Orbit-UT/releases) · [User guide](GUIDE.md)
+**[Download 0.5.6 pre-release for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.6/Orbit-UT-0.5.6-win-x64.zip)** · [Release notes and checksum](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.6) · [User guide](GUIDE.md)
 
-**The [0.5.6 source build](GUIDE.md#build-from-source) adds Set floor to the [SteamVR dashboard](GUIDE.md#steamvr-dashboard).** The 0.5.3 download only includes the desktop app.
+**New in 0.5.6** — Check trackers, set the floor in 3D and control OSC from the [SteamVR dashboard](#steamvr-dashboard).
 
 > [!IMPORTANT]
 > **Exiting Orbit UT powers off all connected trackers.** Minimize the window to keep tracking. To hide it when you press ×, enable **Minimize to the system tray on close** in Settings and save. Click the tray icon to reopen the window, or right-click it to open or exit.
@@ -22,10 +22,12 @@ To explore the desktop app without hardware, run `Orbit.exe --demo`.
 
 ## SteamVR dashboard
 
-In 0.5.5 or later, run **Orbit.exe** and start SteamVR in either order. Select **Orbit UT** on the SteamVR dashboard bar. The panel works while the desktop app is minimized or in the tray. [Launching Orbit UT with SteamVR](GUIDE.md#steamvr-startup) is optional.
+Run **Orbit.exe** and start SteamVR in either order. Select **Orbit UT** on the SteamVR dashboard bar. The panel works while the desktop app is minimized or in the tray. [Launching Orbit UT with SteamVR](GUIDE.md#steamvr-startup) is optional.
 
-- **Trackers** shows battery and tracking status. Flash an LED or power off devices from the headset.
-- **Live** shows tracker positions in 3D. Drag to rotate and scroll to zoom. In 0.5.6, you can also [set the floor](#set-the-floor) in VR.
+![SteamVR Live showing two simulated trackers and the Set floor, Top and Fit all controls](docs/steamvr-live.png)
+
+- **[Trackers](docs/steamvr-trackers.png)** shows battery and tracking status. Flash an LED or power off devices from the headset.
+- **Live** shows tracker positions in 3D. Drag to rotate, scroll to zoom or [set the floor](#set-the-floor) in VR.
 - **[OSC](GUIDE.md#osc-in-vr)** shows the destination, tracker routes and sending status. Select **Start sending** to use the default `127.0.0.1:9000` on the first launch, or **Stop sending** to end the stream. Change the address or port on the PC.
 
 For a simulated dashboard, open `Orbit.Dashboard.exe` on the PC or run `Orbit.exe --demo` with SteamVR for a headset demo. Only one Orbit UT dashboard can run in SteamVR at a time. Both demos simulate OSC without sending packets.
@@ -79,6 +81,6 @@ The build runs automated tests, including synthetic OSC packets sent to a tempor
 
 ## License
 
-Original Orbit UT code and artwork are available under the [MIT License](LICENSE). Valve’s OpenVR header and other [third-party components](THIRD-PARTY.md) retain their own licenses. The app loads HTC product images and models from the local installation. The screenshot shows simulated data.
+Original Orbit UT code and artwork are available under the [MIT License](LICENSE). Valve’s OpenVR header and other [third-party components](THIRD-PARTY.md) retain their own licenses. The app loads HTC product images and models from the local installation. The screenshots show simulated data.
 
 Orbit UT is an independent project unaffiliated with HTC or Valve. VIVE and SteamVR are trademarks of their respective owners.

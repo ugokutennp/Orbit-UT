@@ -2,7 +2,7 @@
 
 [Download and setup](README.md) · [Quick start](GETTING-STARTED.txt) · [Build from source](#build-from-source)
 
-This guide covers the 0.5.6 source build. The [0.5.3 pre-release](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.3) predates the SteamVR dashboard and startup registration.
+This guide covers [Orbit UT 0.5.6 for Windows 11 x64](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.6).
 
 > [!WARNING]
 > **Exiting Orbit UT sends a power-off command to every connected tracker without a confirmation prompt.** By default, the window's close button also exits. To keep tracking during play, minimize the window or enable **Settings → Minimize to the system tray on close** and select **Save**.
@@ -15,9 +15,14 @@ Start `Orbit.exe` and SteamVR in either order. Orbit UT adds its icon to the Ste
 
 **Trackers** shows up to five devices, including battery levels, tracking and map status, and the current master. Select **Find** to flash a tracker’s LED. Select **Power off** or **Power off all** and confirm in VR. If the target devices change, Orbit UT cancels the confirmation. Use **Start server** if the tracker server is stopped.
 
-**Live** shows the same tracker models and floor height as the desktop app. Point at the scene and drag with the trigger to rotate, or scroll to zoom. **Top** and **Fit all** change only the VR camera. Starting in 0.5.6, you can [set the floor](#set-the-floor) in VR. In 0.5.5, use the desktop app. Only trackers with valid poses appear. If a model is missing, the tracker number marks its position.
+**Live** shows the same tracker models and floor height as the desktop app. Point at the scene and drag with the trigger to rotate, or scroll to zoom. **Top** and **Fit all** change only the VR camera. [Set floor](#set-the-floor) updates both views and OSC. Only trackers with valid poses appear. If a model is missing, the tracker number marks its position.
 
 **[OSC](#osc-in-vr)** shows the destination, tracker routes and sending status. You can start or stop sending from the headset on the first run. Use the PC to change the destination.
+
+| Trackers | OSC |
+| --- | --- |
+| ![Battery levels, map status and power controls for simulated trackers](docs/steamvr-trackers.png) | ![Simulated OSC routes for two tracking devices](docs/steamvr-osc.png) |
+
 
 The dashboard renders directly from tracker data and follows the desktop setting for serial suffixes. It works when Orbit UT is minimized or in the tray. Leaving **Live** or hiding the dashboard stops updates to the VR scene. Desktop Live and OSC can continue independently. Closing SteamVR leaves Orbit UT running.
 
