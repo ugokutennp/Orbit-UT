@@ -2,16 +2,16 @@
 
 [Download and setup](README.md) · [Quick start](GETTING-STARTED.txt) · [Build from source](#build-from-source)
 
-This guide covers [Orbit UT 0.5.6 for Windows 11 x64](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.6).
+This guide covers the public [Orbit UT 0.5.6 download for Windows 11 x64](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.6) and the current 0.5.7 source build.
 
 > [!WARNING]
-> **Exiting Orbit UT sends a power-off command to every connected tracker without a confirmation prompt.** By default, the window's close button also exits. To keep tracking during play, minimize the window or enable **Settings → Minimize to the system tray on close** and select **Save**.
+> **By default, exiting Orbit UT sends a power-off command to every connected tracker without asking first.** In 0.5.7, you can [turn this off](#exit-behavior). If Orbit UT cannot confirm shutdown, it asks whether to exit anyway.
 
-Click the notification area icon to restore the window. Right-click it to choose **Open Orbit UT** or **Exit Orbit UT and power off all connected trackers**. If [OSC](#osc) is active, sending continues while the window is minimized or hidden in the tray.
+The window’s close button exits by default. To keep tracking during play, minimize the window or enable **Settings → Orbit UT → Minimize to the system tray on close** and select **Save**. Click the tray icon to restore the window or right-click it to open or exit. [OSC](#osc) continues while minimized or in the tray.
 
 ## SteamVR dashboard
 
-Start `Orbit.exe` and SteamVR in either order. Orbit UT adds its icon to the SteamVR dashboard bar automatically. Select it to open the panel. [Startup registration](#steamvr-startup) is optional and only controls whether SteamVR launches Orbit UT for you.
+Start `Orbit.exe` and SteamVR in either order. Orbit UT adds its icon to the SteamVR dashboard bar automatically. Select it to open the panel. [Startup registration](#steamvr-startup) is optional.
 
 **Trackers** shows up to five devices, including battery levels, tracking and map status, and the current master. Select **Find** to flash a tracker’s LED. Select **Power off** or **Power off all** and confirm in VR. If the target devices change, Orbit UT cancels the confirmation. Use **Start server** if the tracker server is stopped.
 
@@ -24,13 +24,13 @@ Start `Orbit.exe` and SteamVR in either order. Orbit UT adds its icon to the Ste
 | ![Battery levels, map status and power controls for simulated trackers](docs/steamvr-trackers.png) | ![Simulated OSC routes for two tracking devices](docs/steamvr-osc.png) |
 
 
-The dashboard renders directly from tracker data and follows the desktop setting for serial suffixes. It works when Orbit UT is minimized or in the tray. Leaving **Live** or hiding the dashboard stops updates to the VR scene. Desktop Live and OSC can continue independently. Closing SteamVR leaves Orbit UT running.
+The dashboard renders directly from tracker data and follows the desktop setting for serial suffixes. It works when Orbit UT is minimized or in the tray. Leaving **Live** or hiding the dashboard stops updates to the VR scene. Desktop Live and OSC can continue independently.
 
 ### Try the dashboard without trackers
 
-Double-click `Orbit.Dashboard.exe` for a desktop preview without SteamVR. For a headset demo, run `Orbit.exe --demo` with SteamVR. Both demos simulate device controls and OSC without sending hardware commands or OSC packets. **Reset demo** brings the simulated trackers back after a power-off.
+Double-click `Orbit.Dashboard.exe` for a desktop demo without SteamVR. For a headset demo, run `Orbit.exe --demo` with SteamVR. Both demos simulate device controls and OSC without sending hardware commands or OSC packets. **Reset demo** brings the simulated trackers back after a power-off.
 
-SteamVR can show only one Orbit UT panel at a time. Close the headset demo before switching to real devices. If a previous version of Orbit UT is already running, opening a new version restores the existing window. **Exiting the old version powers off connected trackers.**
+SteamVR can show only one Orbit UT panel at a time. Close the headset demo before switching to real devices. If an earlier version of Orbit UT is already running, opening a new version restores the existing window. **Exiting 0.5.6 powers off connected trackers.**
 
 ## Trackers
 
@@ -80,7 +80,7 @@ Orbit UT can send positions and rotations directly to VRChat or another Open Sou
 3. Open **OSC**. For VRChat on this PC, keep the default IPv4 address `127.0.0.1` (localhost) and UDP port `9000`. For another device, enter its private LAN IPv4 address and listening port (1–65535). **UDP traffic is unencrypted.** Use a trusted network and check the destination before sending.
 4. Select **Start sending**. Check the active tracker numbers and routes, then calibrate full-body tracking in VRChat. Orbit UT does not automatically align your trackers with your headset.
 
-Sending continues across tabs and while minimized, including in the tray. It pauses during HTC map setup and map transfers. Select **Stop sending** to end the stream or change the destination. Exiting Orbit UT stops sending and issues a power-off command to every connected tracker.
+Sending continues across tabs and while minimized, including in the tray. It pauses during HTC map setup and map transfers. Select **Stop sending** to end the stream or change the destination. Exiting Orbit UT always stops sending, regardless of the [power-off setting](#exit-behavior).
 
 ### OSC in VR
 
@@ -113,13 +113,13 @@ Each tracker uses its displayed number `N` (1–5). Orbit UT sends two messages 
 | `/tracking/trackers/N/position` | `(X, Y − floor height, −Z)` in meters. The height offset is zero until you use **Set floor**. The automatic reference grid adds no offset. |
 | `/tracking/trackers/N/rotation` | Euler angles `(X, Y, Z)` in degrees, applied in Unity's Z–X–Y order. |
 
-OSC output runs independently of the Live frame rate. You can preview the controls with `Orbit.exe --demo --osc` without sending data.
+OSC output runs independently of the Live frame rate. You can try the controls with `Orbit.exe --demo --osc` without sending data.
 
 ## Pairing
 
 Each registered slot shows a tracker name and, when available, a product photo from the local VIVE Hub installation (`Icon_OET.png`). The tracker number appears in place of a missing photo. **Connected** marks an active link, **Offline** means the registration remains, and **Available** identifies a confirmed free slot. Slot order can differ from tracker numbers. Select a tracker for details or use **Trackers → Find** to flash its LED.
 
-**Adding a tracker is experimental and still needs hardware testing.** Orbit UT uses one confirmed free slot at a time. It cannot remove pairings.
+**Adding a tracker still needs hardware testing.** Orbit UT uses one confirmed free slot at a time. It cannot remove pairings.
 
 1. Close VIVE Hub, connect a single dongle and turn on the tracker you want to add.
 2. Select **Start pairing**. Within 60 seconds, hold the tracker's power button for two seconds until the LED flashes blue.
@@ -157,7 +157,7 @@ Orbit UT uses the latest session with confirmed tracking from the last 14 days o
 
 ### Create a map with HTC setup
 
-Connect the dongle and at least one paired tracker. Select **Open setup** and confirm to launch HTC's `ViveUTTrackerSetup\tracker_setup.exe` directly. A tracker LED may flash and tracking may pause. Keep Orbit UT running until setup closes. Exit, power controls, Find and pairing are unavailable during setup. Orbit UT does not replay these actions afterward.
+Connect the dongle and at least one paired tracker. Select **Open setup** and confirm to launch HTC's `ViveUTTrackerSetup\tracker_setup.exe` directly. A tracker LED may flash and tracking may pause. Keep Orbit UT running until setup closes. Manual exit, power controls, Find and pairing are unavailable during setup. In 0.5.7, automatic exit with SteamVR waits for setup to finish.
 
 **To keep the existing map, close the first setup screen without pressing the flashing tracker's power button.** Pressing the button can start a scan that replaces your map. HTC's setup window handles scanning and saving.
 
@@ -169,11 +169,19 @@ Choose the theme, acrylic background, always-on-top behavior, server startup and
 
 Close VIVE Hub before saving **Power frequency** (50 or 60 Hz) or **Auto sleep** (three minutes of inactivity). Both take effect the next time the tracker server starts. See [HTC's power settings](https://www.vive.com/us/support/ultimate-tracker/category_howto/setting-power-frequency-and-auto-sleep-options.html).
 
+### Exit behavior
+
+In 0.5.7, **Settings → Orbit UT → Power off connected trackers on exit** is checked by default, including on upgrade from 0.5.6. Clear it and select **Save** to exit without sending a power command. This applies to exits from the window, the tray menu and [SteamVR startup](#steamvr-startup). Minimizing or hiding the window keeps Orbit UT running.
+
 ### SteamVR startup
 
 Select **Settings → SteamVR startup → Register** to add Orbit UT to SteamVR's startup overlay apps and enable automatic startup. **Remove** deletes the entry. Both actions apply immediately, even without **Save**. SteamVR must be installed and set up on this PC. Demo mode disables these buttons.
 
-You can turn automatic startup off in SteamVR and keep the registration. Reopen Settings to check its status. A running copy stays in place when SteamVR starts. Closing SteamVR leaves Orbit UT running. Windows sign-in shortcuts are independent.
+In 0.5.7, **only a copy launched through SteamVR startup exits with SteamVR**. When the SteamVR server stops, Orbit UT waits five seconds before exiting, even in the tray. If map setup or another operation is in progress, it waits for that work to finish. The saved [power-off setting](#exit-behavior) applies.
+
+Orbit UT stays open if you started it manually, Windows launched it at sign-in or it was already running when SteamVR started. You can turn automatic startup off in SteamVR and keep the registration. Reopen Settings to check its status.
+
+**After upgrading**, open 0.5.7 once to refresh the registered launcher. If you use a custom launcher or moved the app, choose **Remove** and then **Register** in the new copy. To use automatic exit next time, exit the manually opened copy before starting SteamVR.
 
 Orbit UT uses OpenVR's application registration API. It keeps a launcher and a manifest in `%LOCALAPPDATA%\OrbitTracker\SteamVR`. Keep releases in their original `Orbit-UT-x.y.z-win-x64` folders side by side in a trusted local directory to start the newest complete version. If you renamed the folder, the launcher uses that specific copy. Select **Remove** before uninstalling or moving to a different location, then register again from the new location if needed.
 

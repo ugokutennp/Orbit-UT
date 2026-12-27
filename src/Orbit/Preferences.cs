@@ -15,6 +15,7 @@ internal sealed class Preferences
     public bool StartServer { get; set; } = true;
     public bool HideSerial { get; set; } = true;
     public bool TrayOnClose { get; set; }
+    public bool PowerOffOnExit { get; set; } = true;
     public OscDestination? OscTarget { get; set; }
 
     public static Preferences Load()

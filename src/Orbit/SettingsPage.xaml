@@ -22,6 +22,7 @@
                 <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,4"/>
                 <StackPanel Spacing="8">
                     <TextBlock Text="SteamVR startup" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    <TextBlock Text="When SteamVR starts Orbit UT, closing SteamVR also exits Orbit UT." TextWrapping="Wrap" Style="{StaticResource SecondaryCaption}"/>
                     <TextBlock x:Name="StartupHint" TextWrapping="Wrap" Style="{StaticResource SecondaryCaption}"
                                AutomationProperties.LiveSetting="Polite"/>
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -48,9 +49,10 @@
                     <CheckBox x:Name="PinBox" Content="Always on top"/>
                     <CheckBox x:Name="StartBox" Content="Start the tracker server when Orbit UT opens"/>
                     <CheckBox x:Name="TrayBox" Content="Minimize to the system tray on close"/>
+                    <CheckBox x:Name="PowerOffBox" Content="Power off connected trackers on exit"/>
                     <CheckBox x:Name="SerialBox" Content="Show the last four characters of serial numbers"/>
                 </StackPanel>
-                <TextBlock Text="Orbit UT  0.5.6" Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"/>
+                <TextBlock Text="Orbit UT  0.5.7" Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"/>
             </StackPanel>
         </ScrollViewer>
         <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"

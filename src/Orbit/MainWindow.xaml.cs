@@ -20,6 +20,7 @@ public sealed partial class MainWindow : Window
     private readonly bool _demo;
     private readonly nint _hwnd;
     private TrackerSnapshot? _last;
+    private ContentDialog? _question;
     private TrayIcon? _tray;
     private bool _reading, _busy, _closed, _inDialog, _hidden, _exiting, _hub, _mapping, _setupInstalled;
 
@@ -29,7 +30,7 @@ public sealed partial class MainWindow : Window
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(nint hwnd);
 
-    public MainWindow(bool demo)
+    public MainWindow(bool demo, bool steamVrStartup)
     {
         _demo = demo;
         _prefs = _demo ? new() : Preferences.Load();
@@ -71,9 +72,10 @@ public sealed partial class MainWindow : Window
         SettingsView.Saved += () =>
         {
             if (!_demo && !_prefs.Save()) SettingsView.ReportSaveFailed();
-            ApplyTheme();
+            ApplyPreferences();
         };
-        ApplyTheme();
+        ApplyPreferences();
+        if (!_demo && steamVrStartup) _ = WatchSteamVrAsync(_dashboardStop.Token);
         Root.ActualThemeChanged += (_, _) => ColorsChanged();
         Root.Loaded += async (_, _) =>
         {
@@ -147,6 +149,7 @@ public sealed partial class MainWindow : Window
                         ShowMain();
                         await ExitAsync();
                     }));
+                _tray.PowerOffOnExit = _prefs.PowerOffOnExit;
                 if (!_tray.Show(TrayTip))
                 {
                     Notify("Couldn't minimize to the system tray. Orbit UT is still running.");
@@ -164,23 +167,49 @@ public sealed partial class MainWindow : Window
 
     private async void OnExit(object sender, RoutedEventArgs e) => await ExitAsync();
 
-    private async Task ExitAsync()
+    private async Task WatchSteamVrAsync(CancellationToken stop)
     {
-        if (_closed || _exiting || _inDialog || _busy) return;
+        var session = new SteamVrLifetime();
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                bool? running = await Task.Run(session.Probe, stop);
+                if (_closed || _exiting || stop.IsCancellationRequested) return;
+                if (session.HasStopped(running, Environment.TickCount64) &&
+                    !_busy && _transfer == null && !SettingsView.ChangingStartup)
+                {
+                    // A device detail or pending confirmation must not trap a tray session.
+                    // Leave native file pickers and any ongoing work alone.
+                    if (_question != null) _question.Hide();
+                    else if (!_inDialog && await ExitAsync(automatic: true)) return;
+                }
+                await Task.Delay(1000, stop);
+            }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+    }
+
+    // False means that a temporary blocker delayed the exit. Do not repeat a
+    // power request after the user dismissed the shutdown warning.
+    private async Task<bool> ExitAsync(bool automatic = false)
+    {
+        if (_closed || _exiting || _inDialog || _busy) return false;
         if (SettingsView.ChangingStartup)
         {
             Notify("Wait for the SteamVR startup change to finish before exiting.");
-            return;
+            return false;
         }
         if (_pairing != null) await StopPairingAsync();
-        if (_closed || _exiting || _busy) return;
-        if (!_demo)
+        if (_closed || _exiting || _busy || _inDialog || SettingsView.ChangingStartup) return false;
+        // The UI's cached map state can be stale while hidden in the tray.
+        if (!_demo && TrackerRuntime.MapSetupRunning)
         {
-            if (_mapping || TrackerRuntime.MapSetupRunning)
-            {
-                Notify("Close HTC map setup first. Exiting Orbit UT would interrupt setup and power off your trackers.");
-                return;
-            }
+            if (!automatic) Notify("Close HTC map setup before exiting Orbit UT.");
+            return false;
+        }
+        if (!_demo && _prefs.PowerOffOnExit)
+        {
             _busy = true;
             SetButtons();
             ExitButton.Content = "Exiting…";
@@ -193,17 +222,19 @@ public sealed partial class MainWindow : Window
             {
                 problem = "Couldn't confirm that all trackers powered off. Check their LEDs.";
             }
-            if (_closed) return;
+            if (_closed) return true;
+            if (problem != null && automatic) ShowMain();
             if (problem != null && !await AskAsync("Exit anyway?", problem, "Exit Orbit UT", true))
             {
                 _busy = false;
                 ExitButton.Content = "Exit Orbit UT";
                 SetButtons();
-                return;
+                return true;
             }
         }
         _exiting = true;
         Close();
+        return true;
     }
 
     internal void ShowMain()
@@ -221,8 +252,12 @@ public sealed partial class MainWindow : Window
         _ = RefreshAsync();
     }
 
-    private void ApplyTheme()
+    private void ApplyPreferences()
     {
+        ExitHint.Text = _demo ? "Demo mode. No device commands are sent." : _prefs.PowerOffOnExit
+            ? "Exiting powers off connected trackers." : "Exiting leaves connected trackers on.";
+        ToolTipService.SetToolTip(ExitButton, _prefs.PowerOffOnExit && !_demo
+            ? "Power off connected trackers and exit Orbit UT" : "Exit Orbit UT");
         Root.RequestedTheme = (ElementTheme)_prefs.Theme;
         SystemBackdrop = _prefs.Acrylic ? new DesktopAcrylicBackdrop() : null;
         if (AppWindow.Presenter is OverlappedPresenter presenter) presenter.IsAlwaysOnTop = _prefs.Pin;
@@ -538,7 +573,7 @@ public sealed partial class MainWindow : Window
         PublishDashboard();
         try
         {
-            var dialog = new ContentDialog
+            _question = new ContentDialog
             {
                 Title = title,
                 XamlRoot = Root.XamlRoot,
@@ -548,14 +583,14 @@ public sealed partial class MainWindow : Window
                 CloseButtonText = accept == null ? "Close" : "Cancel",
                 DefaultButton = safeDefault || accept == null ? ContentDialogButton.Close : ContentDialogButton.Primary
             };
-            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+            return await _question.ShowAsync() == ContentDialogResult.Primary;
         }
         catch (COMException)
         {
             if (!_closed) Notify("Couldn't open the dialog. Please try again.");
             return false;
         }
-        finally { _inDialog = false; PublishDashboard(); }
+        finally { _question = null; _inDialog = false; PublishDashboard(); }
     }
 
     private static TextBlock Hint(string value) => new()

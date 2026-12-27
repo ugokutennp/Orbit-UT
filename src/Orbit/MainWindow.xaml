@@ -176,11 +176,10 @@
                 <Border Grid.Row="2" x:Name="Commands" Padding="24,12,24,16" BorderThickness="0,1,0,0"
                         BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                        <TextBlock Text="Exiting powers off connected trackers." Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ExitHint" Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap"/>
                         <Button x:Name="ActionButton" Grid.Column="1" Click="OnAction" IsEnabled="False"
                                 Style="{StaticResource AccentButtonStyle}" Content="Start server" MinWidth="120"/>
-                        <Button x:Name="ExitButton" Grid.Column="2" Click="OnExit" Content="Exit Orbit UT"
-                                ToolTipService.ToolTip="Power off connected trackers and exit Orbit UT"/>
+                        <Button x:Name="ExitButton" Grid.Column="2" Click="OnExit" Content="Exit Orbit UT"/>
                     </Grid>
                 </Border>
             </Grid>

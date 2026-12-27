@@ -29,6 +29,7 @@ internal sealed class TrayIcon : IDisposable
     private bool _visible;
     private bool _version4;
     private bool _menuOpen;
+    internal bool PowerOffOnExit { get; set; }
     private bool _disposed;
 
     public TrayIcon(nint hwnd, Action show, Action exit)
@@ -134,7 +135,8 @@ internal sealed class TrayIcon : IDisposable
         {
             if (!AppendMenuW(menu, 0, OpenCommand, "&Open Orbit UT") ||
                 !AppendMenuW(menu, Separator, 0, null) ||
-                !AppendMenuW(menu, 0, ExitCommand, "&Exit Orbit UT and power off all connected trackers"))
+                !AppendMenuW(menu, 0, ExitCommand, PowerOffOnExit
+                    ? "&Exit Orbit UT and power off all connected trackers" : "&Exit Orbit UT"))
                 return 0;
 
             // Signed coordinates support displays to the left of or above the primary.

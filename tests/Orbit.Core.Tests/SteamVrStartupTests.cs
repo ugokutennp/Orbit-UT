@@ -37,6 +37,37 @@ internal static class SteamVrStartupTests
             Check(startup.Read() == State.Disabled && !apps.Enabled);
             var updated = Install("Orbit-UT-1.2.4-win-x64");
             Check(updated.Register() == State.Disabled && apps.Writes == writes && apps.Binary == launcher);
+            var source = Path.Combine(releases, "Orbit-UT-1.2.4-win-x64", "OrbitLatest.exe");
+            File.WriteAllText(source, "new launcher");
+            var manifest = File.ReadAllBytes(apps.Manifest);
+            bool Fixture(string path, byte[] old) => path == source && old.AsSpan().SequenceEqual("launcher"u8);
+            // Production checks reject even a correctly named fixture executable.
+            Check(!updated.UpgradeLauncherIfRegistered());
+            Check(updated.TryUpgradeLauncher(Fixture));
+            Check(!updated.TryUpgradeLauncher(Fixture));
+            Check(!apps.Enabled && apps.Writes == writes && File.ReadAllText(launcher) == "new launcher");
+            Check(File.ReadAllBytes(apps.Manifest).SequenceEqual(manifest) && File.ReadAllText(target) == releases);
+
+            // Never replace a changed launcher, altered manifest or a registration
+            // pointing to a different release tree, binary or overlay.
+            File.WriteAllText(launcher, "custom launcher");
+            Check(!updated.TryUpgradeLauncher(Fixture) && File.ReadAllText(launcher) == "custom launcher");
+            File.WriteAllText(launcher, "launcher");
+            File.WriteAllText(target, root);
+            Check(!updated.TryUpgradeLauncher(Fixture));
+            File.WriteAllText(target, releases);
+            File.WriteAllText(apps.Manifest, File.ReadAllText(apps.Manifest).Replace("--startup", "--other"));
+            Check(!updated.TryUpgradeLauncher(Fixture));
+            File.WriteAllBytes(apps.Manifest, manifest);
+            apps.Overlay = false;
+            Check(!updated.TryUpgradeLauncher(Fixture));
+            apps.Overlay = true;
+            apps.Binary = null;
+            Check(!updated.TryUpgradeLauncher(Fixture));
+            apps.Binary = Path.Combine(root, "other", "OrbitLatest.exe");
+            Check(!updated.TryUpgradeLauncher(Fixture));
+            apps.Binary = launcher;
+            Check(File.ReadAllText(launcher) == "launcher" && apps.Writes == writes && !apps.Enabled);
             apps.Enabled = true;
             Check(updated.Read() == State.Enabled);
             Check(File.ReadAllText(target).Trim() == releases);
@@ -51,6 +82,12 @@ internal static class SteamVrStartupTests
             var portable = Install("ポータブル版");
             Check(portable.Register() == State.Enabled && apps.Binary == launcher);
             Check(File.ReadAllText(target).Trim() == Path.Combine(releases, "ポータブル版", "Orbit.exe"));
+            Check(!updated.TryUpgradeLauncher(Fixture));
+            source = Path.Combine(releases, "ポータブル版", "OrbitLatest.exe");
+            File.WriteAllText(source, "new launcher");
+            writes = apps.Writes;
+            Check(portable.TryUpgradeLauncher(Fixture));
+            Check(File.ReadAllText(launcher) == "new launcher" && apps.Enabled && apps.Writes == writes);
             apps.Enabled = false;
             Check(portable.Remove() == State.NotRegistered);
 

@@ -51,16 +51,21 @@ internal static class SteamVrLibrary
     }
 
     // A running SteamVR session is optional. If present it must match the registration.
-    internal static void CheckInstallation(string serverPath)
+    internal static bool CheckInstallation(string serverPath)
     {
         using var current = Process.GetCurrentProcess();
         var servers = Process.GetProcessesByName("vrserver");
         try
         {
+            bool running = false;
             foreach (var server in servers)
-                if (server.SessionId == current.SessionId &&
-                    !serverPath.Equals(server.MainModule?.FileName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (server.SessionId != current.SessionId) continue;
+                if (!serverPath.Equals(server.MainModule?.FileName, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("SteamVR registration does not match the running server.");
+                running = true;
+            }
+            return running;
         }
         finally
         {

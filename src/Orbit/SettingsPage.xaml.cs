@@ -28,6 +28,7 @@ public sealed partial class SettingsPage : UserControl
         PinBox.IsChecked = prefs.Pin;
         StartBox.IsChecked = prefs.StartServer;
         TrayBox.IsChecked = prefs.TrayOnClose;
+        PowerOffBox.IsChecked = prefs.PowerOffOnExit;
         SerialBox.IsChecked = !prefs.HideSerial;
         Feedback.Text = "";
         RefreshStartup();
@@ -143,6 +144,7 @@ public sealed partial class SettingsPage : UserControl
         _prefs.Pin = PinBox.IsChecked == true;
         _prefs.StartServer = StartBox.IsChecked == true;
         _prefs.TrayOnClose = TrayBox.IsChecked == true;
+        _prefs.PowerOffOnExit = PowerOffBox.IsChecked == true;
         _prefs.HideSerial = SerialBox.IsChecked != true;
         Feedback.Text = changed ? "Saved. Restart the tracker server to apply changes." : "Settings saved.";
         Saved?.Invoke();

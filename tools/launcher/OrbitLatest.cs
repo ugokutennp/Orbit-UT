@@ -12,7 +12,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Orbit UT")]
 [assembly: AssemblyProduct("Orbit UT Launcher")]
 [assembly: AssemblyDescription("Open the latest local Orbit UT release")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 internal static class OrbitLatest
 {
@@ -141,6 +141,19 @@ internal static class OrbitLatest
         return null;
     }
 
+    // Existing SteamVR manifests and Windows sign-in shortcuts both use
+    // --startup. Only the private launcher installed for SteamVR owns a session.
+    internal static string LaunchArguments(string home, bool startup)
+    {
+        if (!startup) return "";
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!String.IsNullOrEmpty(local) && String.Equals(
+            Path.GetFullPath(home).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            Path.Combine(local, "OrbitTracker", "SteamVR"), StringComparison.OrdinalIgnoreCase))
+            return "--startup --steamvr-startup";
+        return "--startup";
+    }
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -161,7 +174,7 @@ internal static class OrbitLatest
             if (check) { Console.WriteLine(exe); return 0; }
             using (Process.Start(new ProcessStartInfo(exe)
             {
-                Arguments = startup ? "--startup" : "",
+                Arguments = LaunchArguments(AppDomain.CurrentDomain.BaseDirectory, startup),
                 WorkingDirectory = Path.GetDirectoryName(exe),
                 UseShellExecute = false
             })) { }

@@ -6,10 +6,10 @@ Check battery levels, locate a tracker by flashing its LED, and view live poses 
 
 **[Download 0.5.6 pre-release for Windows x64](https://github.com/ugokutennp/Orbit-UT/releases/download/v0.5.6/Orbit-UT-0.5.6-win-x64.zip)** · [Release notes and checksum](https://github.com/ugokutennp/Orbit-UT/releases/tag/v0.5.6) · [User guide](GUIDE.md)
 
-**New in 0.5.6** — Check trackers, set the floor in 3D and control OSC from the [SteamVR dashboard](#steamvr-dashboard).
+The public 0.5.6 download includes the [SteamVR dashboard](#steamvr-dashboard). The [0.5.7 source build](GUIDE.md#build-from-source) adds [automatic exit with SteamVR](GUIDE.md#steamvr-startup) and a setting to leave trackers powered on when Orbit UT exits.
 
 > [!IMPORTANT]
-> **Exiting Orbit UT powers off all connected trackers.** Minimize the window to keep tracking. To hide it when you press ×, enable **Minimize to the system tray on close** in Settings and save. Click the tray icon to reopen the window, or right-click it to open or exit.
+> **By default, exiting Orbit UT sends a power-off command to every connected tracker.** In 0.5.7, clear **Settings → Orbit UT → Power off connected trackers on exit** and select **Save** to exit without sending that command. To keep Orbit UT running when you press ×, enable **Minimize to the system tray on close** and save.
 
 ## Get started
 
@@ -23,6 +23,8 @@ To explore the desktop app without hardware, run `Orbit.exe --demo`.
 ## SteamVR dashboard
 
 Run **Orbit.exe** and start SteamVR in either order. Select **Orbit UT** on the SteamVR dashboard bar. The panel works while the desktop app is minimized or in the tray. [Launching Orbit UT with SteamVR](GUIDE.md#steamvr-startup) is optional.
+
+In 0.5.7, Orbit UT exits five seconds after the SteamVR server stops if SteamVR launched it. It stays open if you started it manually, Windows started it at sign-in or it was already running. After upgrading, open 0.5.7 once to refresh the registered launcher, then exit Orbit UT before your next VR session.
 
 ![SteamVR Live showing two simulated trackers and the Set floor, Top and Fit all controls](docs/steamvr-live.png)
 
@@ -39,9 +41,9 @@ For a simulated dashboard, open `Orbit.Dashboard.exe` on the PC or run `Orbit.ex
 | **Trackers** | Battery, connection and tracking status, LED identification, individual and group power controls |
 | **Live** | Real-time 3D poses at physical scale, a top view, and a floor reference you can set with one tracker |
 | **OSC** | Send poses in VRChat’s tracker format to a local app or another device on your network |
-| **Pairing** | Registered trackers, available slots and experimental pairing |
+| **Pairing** | Registered trackers, available slots and pairing |
 | **Tracking map** | Map synchronization, current master, USB import, offline map snapshots, PC scan quality and HTC’s map setup |
-| **Settings** | Theme, acrylic, tray behavior, [SteamVR startup](GUIDE.md#steamvr-startup), tracker server startup, power frequency and auto sleep |
+| **Settings** | Theme, acrylic, tray and exit behavior, [SteamVR startup](GUIDE.md#steamvr-startup), tracker server startup, power frequency and auto sleep |
 
 ### Set the floor
 

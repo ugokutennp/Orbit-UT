@@ -1,15 +1,20 @@
-Orbit UT 0.5.6  |  Windows x64
+Orbit UT 0.5.7  |  Local build  |  Windows x64
 
 BEFORE YOU CLOSE THE WINDOW
 
-Exit Orbit UT sends a power-off command to every connected tracker without
-asking first. By default, the window's close button does the same. If the
-command fails, Orbit UT asks whether to exit anyway.
+By default, exiting Orbit UT sends a power-off command to every connected
+tracker without asking first. If Orbit UT cannot confirm shutdown, it asks
+whether to exit anyway.
 
-To keep tracking during play, minimize the window. You can also open Settings,
-enable "Minimize to the system tray on close" and select Save. Click the tray
-icon to restore the window. Right-click it to choose Open Orbit UT or
-Exit Orbit UT and power off all connected trackers.
+Under Settings > Orbit UT, "Power off connected trackers on exit" is checked
+by default, including on upgrade from 0.5.6. Clear it and select Save to exit
+without sending a power command. This setting applies to exits from the
+window, the tray menu and SteamVR.
+
+The window's close button exits by default. To keep tracking during play,
+minimize the window or enable "Minimize to the system tray on close" and
+select Save. Click the tray icon to restore Orbit UT or right-click it to
+open or exit.
 
 FIRST RUN
 
@@ -22,15 +27,15 @@ FIRST RUN
    default. Start SteamVR separately if you use it for play.
 
 If an earlier copy of Orbit UT is running, launching Orbit.exe restores
-that window. Exit the old copy before switching versions. This powers off
-connected trackers.
+that window. Exit the old copy before switching versions. Exiting 0.5.6
+powers off connected trackers.
 
 STEAMVR DASHBOARD
 
 Start Orbit.exe and SteamVR in either order. The Orbit UT icon appears
 automatically on the SteamVR dashboard bar. Select it to open the panel
-even when the desktop window is minimized or in the tray. Closing SteamVR
-leaves Orbit UT running. Startup registration is optional.
+even when the desktop window is minimized or in the tray. Startup
+registration is optional.
 
 In Trackers, select Find to flash an LED. Select Power off or Power off all
 and confirm in VR. Device controls pause during pairing, map setup and
@@ -48,7 +53,7 @@ Select Stop sending to end the stream. Use the PC to edit the destination,
 pair trackers, manage maps or change settings.
 
 To try the dashboard without trackers, double-click Orbit.Dashboard.exe
-for a desktop preview or run Orbit.exe --demo with SteamVR for a headset
+for a desktop demo or run Orbit.exe --demo with SteamVR for a headset
 demo. Both simulate controls and OSC without sending hardware commands
 or OSC packets. Reset demo restores the simulated trackers. Only one Orbit
 UT panel can run in SteamVR at a time. Close the headset demo before
@@ -59,6 +64,17 @@ OPTIONAL STEAMVR STARTUP
 Choose Settings > SteamVR startup > Register to launch Orbit UT with SteamVR.
 Choose Remove to delete that entry before uninstalling or moving the app.
 Both buttons apply immediately. Windows startup remains separate.
+
+Only a copy launched through SteamVR startup exits with SteamVR. Orbit UT
+waits five seconds after the SteamVR server stops, even in the tray. If map
+setup or another operation is in progress, it waits for that work to finish.
+The saved power-off setting applies. Orbit UT stays open if you started it
+manually, Windows launched it at sign-in or it was already running.
+
+After upgrading, open 0.5.7 once to refresh the registered launcher. If you
+use a custom launcher or moved the app, select Remove and then Register
+in the new copy. To use automatic exit next time, exit the manually opened
+copy before starting SteamVR.
 
 TRACKERS
 
@@ -137,8 +153,8 @@ confirm that packets arrived.
 
 Sending continues across tabs, while minimized and in the tray. It pauses
 during HTC map setup and map transfers. Select Stop sending to end the
-stream or change the destination. Exiting stops the stream and sends the
-tracker power-off commands.
+stream or change the destination. Exiting always stops the stream, even
+when power-off on exit is disabled.
 
 Positions use Unity axes (X, Y minus the Live floor height, -Z) in meters.
 The height offset is zero until you select Set floor. Changing the floor
@@ -152,7 +168,7 @@ Registered slots show a product photo or tracker number. Select a slot for
 details. Connected means online, Offline means paired but disconnected, and
 Available means a confirmed free slot. Use Find on Trackers to flash an LED.
 
-Pairing is experimental and still needs hardware testing.
+Pairing still needs hardware testing.
 
 1. Close VIVE Hub, connect just one dongle and turn on the tracker to add.
 2. Select Start pairing. Within 60 seconds, hold the tracker's power button

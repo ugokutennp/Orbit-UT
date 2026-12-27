@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Orbit.Core;
 using System.Threading;
 
 namespace Orbit;
@@ -28,7 +29,9 @@ public partial class App : Application
             Exit();
             return;
         }
-        _window = new MainWindow(demo);
+        // Only the winning launch owns the lifetime of this instance.
+        _window = new MainWindow(demo, SteamVrLifetime.IsSteamStartup(arguments));
+        if (!demo) _ = Task.Run(() => new SteamVrStartup().UpgradeLauncherIfRegistered());
         var dispatcher = _window.DispatcherQueue;
         _listener = ThreadPool.RegisterWaitForSingleObject(_activate,
             (_, _) => dispatcher.TryEnqueue(() => _window.ShowMain()), null, Timeout.Infinite, false);
